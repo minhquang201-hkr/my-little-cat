@@ -2078,6 +2078,11 @@
       </button>
 
       <!-- SYSTEM & SHOP BUTTONS -->
+      <button class="action-btn" id="btn-open-inventory" onclick="openInventoryModal()" title="Mở Tủ đồ ăn & Kiểm tra số lượng">
+        <span class="btn-emoji">🎒</span>
+        <span>Tủ đồ</span>
+      </button>
+
       <button class="action-btn" id="btn-open-shop">
         <span class="btn-emoji">🛒</span>
         <span>Cửa hàng</span>
@@ -2124,6 +2129,10 @@
         <button class="modal-tab-btn" data-tab="shop-fashion">🎀 Thời Trang Mèo</button>
       </div>
       <div class="modal-body">
+        <div id="shop-balance-alert" style="display:none; background:#FFF1F2; border:2px solid #FB7185; border-radius:14px; padding:10px 14px; margin-bottom:12px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <span id="shop-balance-alert-text" style="font-size:0.84rem; font-weight:800; color:#9F1239;"></span>
+          <button class="btn-buy" style="width:auto; padding:6px 14px; background:#F59E0B;" onclick="closeModal('modal-shop'); openGamesHub();">🎮 Chơi Mini-game kiếm Xu</button>
+        </div>
         <div id="tab-shop-cats" class="tab-content">
           <div class="shop-grid" id="grid-shop-cats"></div>
         </div>
@@ -2135,6 +2144,42 @@
         </div>
         <div id="tab-shop-fashion" class="tab-content" style="display:none;">
           <div class="shop-grid" id="grid-shop-fashion"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY / FOOD STORAGE MODAL (#inventoryModal) -->
+  <div class="modal-backdrop" id="inventoryModal">
+    <div class="modal-box" style="max-width: 700px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #FEF3C7, #FCE7F3);">
+        <div class="modal-title" style="color: #9D174D;">🎒 Tủ Đồ &amp; Kho Đồ Ăn</div>
+        <div style="display:flex; align-items:center; gap:8px; margin-left:auto; margin-right:10px; font-size:0.82rem; font-weight:900;">
+          <span style="background:#FFF; padding:4px 10px; border-radius:999px; border:1.5px solid #FCD34D; color:#B45309;">💰 Xu: <span id="inv-coins-display">0</span></span>
+          <span style="background:#FFF; padding:4px 10px; border-radius:999px; border:1.5px solid #FBCFE8; color:#BE185D;">❤️ Tim: <span id="inv-hearts-display">0</span></span>
+        </div>
+        <button class="modal-close-btn" data-close="inventoryModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="inventory-grid" class="shop-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPTY FOOD ALERT MODAL -->
+  <div class="modal-backdrop" id="modal-empty-food">
+    <div class="modal-box" style="max-width: 420px; text-align:center;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #FFE4E6, #FEF3C7);">
+        <div class="modal-title" style="color: #9F1239;">😿 Tủ Đồ Đã Hết Thức Ăn!</div>
+        <button class="modal-close-btn" data-close="modal-empty-food">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:18px;">
+        <p style="font-size:0.9rem; font-weight:800; color:#4A3E3D; margin-bottom:14px;">
+          Tủ đồ đã hết thức ăn (0)! Hãy vào Cửa hàng mua thêm để bé mèo không bị đói nhé.
+        </p>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button class="btn-buy" style="flex:1; background:#EC4899;" onclick="closeModal('modal-empty-food'); window.openShop('foods');">🛒 Mở Cửa hàng</button>
+          <button class="btn-buy" style="flex:1; background:#64748B;" onclick="closeModal('modal-empty-food');">Đóng</button>
         </div>
       </div>
     </div>
@@ -2660,9 +2705,26 @@
           </div>
           <div id="s15-hint" style="text-align: center; font-size: 0.76rem; color: #64748B; margin-bottom: 8px;"></div>
           <div id="s15-stage-body" style="display: flex; justify-content: center; align-items: center; flex-direction: column;"></div>
-          <div style="display: flex; justify-content: space-between; margin-top: 12px;">
+          <div style="display: flex; justify-content: space-between; margin-top: 12px; gap: 8px;">
             <button class="btn-pill" onclick="backToGamesMenu()" style="background: #F1F5F9; color: #475569; font-weight: 800;">← Menu</button>
+            <button class="btn-pill" onclick="openCurrentGameLevelSelect()" style="background: #E0F2FE; color: #0369A1; font-weight: 800;">📋 Chọn màn</button>
             <button class="btn-pill" id="btn-s15-replay" onclick="replayCurrentStage15()" style="background: #EC4899; color: #FFF; font-weight: 800;">↻ Chơi lại</button>
+          </div>
+        </div>
+
+        <!-- 5x3 LEVEL SELECT VIEW (15 LEVELS PER GAME) -->
+        <div id="hub-view-level-select" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
+            <div id="ls-game-title" style="font-weight: 900; font-size: 1rem; color: #9D174D;">🎮 Chọn Màn Chơi (1 → 15)</div>
+            <div style="display: flex; gap: 6px; font-size: 0.72rem; font-weight: 800;">
+              <span style="background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:999px;">1–5 Dễ</span>
+              <span style="background:#FEF3C7; color:#B45309; padding:2px 8px; border-radius:999px;">6–10 TB</span>
+              <span style="background:#FFE4E6; color:#BE123C; padding:2px 8px; border-radius:999px;">11–15 Khó</span>
+            </div>
+          </div>
+          <div id="ls-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;"></div>
+          <div style="display: flex; justify-content: space-between; margin-top: 14px;">
+            <button class="btn-pill" onclick="backToGamesMenu()" style="background: #F1F5F9; color: #475569; font-weight: 800;">← Quay lại Khu Vui Chơi</button>
           </div>
         </div>
 
@@ -2678,9 +2740,11 @@
               <div style="background:#FFF; padding:8px; border-radius:12px; color:#B45309;">🟡 Thưởng: +<span id="sum-coins">0</span> Xu</div>
               <div style="background:#FFF; padding:8px; border-radius:12px; color:#E11D48;">💖 Tim: +<span id="sum-hearts">0</span></div>
             </div>
-            <div style="display:flex; gap:10px; justify-content:center;">
-              <button id="btn-sum-replay" class="btn-buy" style="flex:1; background:#F472B6;">🔄 Chơi Lại</button>
-              <button class="btn-buy" onclick="backToGamesMenu()" style="flex:1; background:#64748B;">🎮 Đổi Trò Khác</button>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              <button id="btn-sum-next" class="btn-buy" style="display:none; flex:1; min-width:120px; background:#10B981;">⏭️ Màn tiếp theo</button>
+              <button id="btn-sum-replay" class="btn-buy" style="flex:1; min-width:100px; background:#F472B6;">🔄 Chơi lại</button>
+              <button id="btn-sum-levels" class="btn-buy" onclick="openCurrentGameLevelSelect()" style="flex:1; min-width:100px; background:#0EA5E9;">📋 Chọn màn</button>
+              <button class="btn-buy" onclick="backToGamesMenu()" style="flex:1; min-width:100px; background:#64748B;">🎮 Menu</button>
             </div>
           </div>
         </div>
@@ -12481,85 +12545,6 @@
             spawnParticles(490, 500, 'sparkle', 8);
             spawnToast(`🛝 ${selCat.name} trượt vèo xuống cầu trượt tai mèo cực thích!`);
           }
-          return;
-        }
-
-        // 3. Click Đĩa bay Frisbee (x: 615..675, y: 540..590)
-        if (Math.hypot(clickX - gp.frisbee.x, clickY - gp.frisbee.y) <= 32) {
-          gp.frisbee.flying = true;
-          gp.frisbee.t = 0;
-          gp.frisbee.startX = 460; gp.frisbee.startY = 440;
-          gp.frisbee.targetX = 760; gp.frisbee.targetY = 540;
-          sound.playPop();
-          if (selCat) {
-            selCat.animState = 'jump';
-            selCat.jumpProgress = 0;
-            selCat.targetX = 720;
-            selCat.mood = Math.min(100, (selCat.mood || 80) + 15);
-            spawnToast(`🥏 Đĩa bay vút lên không trung! ${selCat.name} bật nhảy đón bắt!`);
-            if (typeof unlockSecretHabit === 'function') unlockSecretHabit('catch_frisbee');
-          }
-          return;
-        }
-
-        // 4. Click Hồ vịt (x: 745..925, y: 475..555) -> "Cạp cạp!"
-        if (clickX >= 745 && clickX <= 925 && clickY >= 475 && clickY <= 555) {
-          sound.playPop();
-          setTimeout(() => sound.playPop(), 120);
-          spawnParticles(835, 505, 'bubble', 6);
-          spawnToast('🦆 Cạp cạp! Đàn vịt vàng bơi tung tăng dưới hồ!');
-          return;
-        }
-
-        // 5. Click Chú sóc bên gốc cây (x: 1005..1075, y: 445..525)
-        if (clickX >= 1005 && clickX <= 1075 && clickY >= 445 && clickY <= 525) {
-          gp.squirrelClimbing = true;
-          gp.squirrelTimer = 110;
-          gp.pinecone = { active: true, x: 1045, y: 295, vy: 1 };
-          sound.playPop();
-          spawnToast('🐿️ Chú sóc giật mình leo thoăn thoắt lên tán cây ném quả thông!');
-          return;
-        }
-      }
-
-      // Check mouse click
-      for (const m of state.mice) {
-        if (Math.hypot(m.x - clickX, m.y - clickY) < 32) {
-          catchMouse(m, state.getSelectedCat());
-          return;
-        }
-      }
-
-      // Check Radial Menu buttons click
-      if (state.radialMenu && state.radialMenu.active) {
-        let clickedBtn = null;
-        for (const btn of state.radialMenu.buttons) {
-          if (btn.currentX !== undefined) {
-            if (Math.hypot(clickX - btn.currentX, clickY - btn.currentY) <= 28) {
-              clickedBtn = btn.id;
-              break;
-            }
-          }
-        }
-
-        if (clickedBtn) {
-          const activeCat = state.cats.find(c => c.uid === state.radialMenu.catUid);
-          if (clickedBtn === 'close') {
-            state.radialMenu.active = false;
-            sound.playCoin();
-          } else if (activeCat) {
-            executeRadialAction(clickedBtn, activeCat);
-          }
-          return;
-        } else {
-          // If clicked on another cat, switch to that cat's radial menu
-          let anotherCat = null;
-          for (const cat of state.cats) {
-            if (Math.hypot(cat.x - clickX, cat.y - clickY) < 45) {
-              anotherCat = cat;
-              break;
-            }
-          }
           if (anotherCat && anotherCat.uid !== state.radialMenu.catUid) {
             state.radialMenu.catUid = anotherCat.uid;
             state.radialMenu.animProgress = 0;
@@ -12568,50 +12553,11 @@
             sound.playCoin();
             return;
           } else {
-            // Clicked in empty space -> close radial menu
             state.radialMenu.active = false;
           }
         }
       }
 
-      // Check cat click
-      let clickedCat = null;
-      for (const cat of state.cats) {
-        if (Math.hypot(cat.x - clickX, cat.y - clickY) < 45) {
-          clickedCat = cat;
-          break;
-        }
-      }
-
-      if (clickedCat) {
-        const pet = ensureCatPetting(clickedCat);
-        pet.isPetting = true;
-        pet.lastMouseX = clickX;
-        pet.lastMouseY = clickY;
-        canvas.style.cursor = 'grab';
-
-        clickedCat.squashTimer = 0.45;
-        state.selectedCatId = clickedCat.uid;
-        updateCatSwitcherUI();
-
-        // Open Radial Action Menu with lively pop!
-        state.radialMenu.active = true;
-        state.radialMenu.catUid = clickedCat.uid;
-        state.radialMenu.x = clickedCat.x;
-        state.radialMenu.y = clickedCat.y - 28;
-        state.radialMenu.animProgress = 0;
-        state.radialMenu.hoveredButton = null;
-
-        sound.playMeow(1.35, 'happy');
-        spawnParticles(clickedCat.x, clickedCat.y - 25, 'sparkle', 4);
-        spawnToast(`🐾 Bé ${clickedCat.name}: Chọn hành động để chăm sóc bé!`);
-
-        // Owner turns towards the selected cat
-        state.owner.facing = clickedCat.x >= state.owner.x ? 1 : -1;
-        return;
-      }
-
-      // Laser target
       if (state.activeTool === 'play_laser') {
         state.laserTarget.x = clickX;
         state.laserTarget.y = clickY;
@@ -12764,48 +12710,58 @@
 
     // 1. Cho ăn (Feed)
     document.getElementById('btn-act-feed').addEventListener('click', () => {
-      const curCat = state.getSelectedCat();
-      if (curCat.hunger > 85) {
-        curCat.shakeTimer = 0.8;
-        sound.playMeow(1.1, 'idle');
-        spawnToast(`😺 Bé ${curCat.name} đã no căng bụng rồi (${Math.round(curCat.hunger)}%), bé lắc đầu từ chối ăn no no!`);
-        return;
-      }
-
-      let chosenFood = null;
-      for (const food of FOOD_ITEMS) {
-        if (state.foodInventory[food.id] > 0) {
-          chosenFood = food;
-          break;
+      try {
+        const curCat = state.getSelectedCat();
+        if (curCat.hunger > 85) {
+          curCat.shakeTimer = 0.8;
+          sound.playMeow(1.1, 'idle');
+          spawnToast(`😺 Bé ${curCat.name} đã no căng bụng rồi (${Math.round(curCat.hunger)}%), bé lắc đầu từ chối ăn no no!`);
+          return;
         }
+
+        let chosenFood = null;
+        for (const food of FOOD_ITEMS) {
+          if ((state.foodInventory[food.id] || 0) > 0) {
+            chosenFood = food;
+            break;
+          }
+        }
+
+        if (!chosenFood) {
+          sound.playBump();
+          openModal('modal-empty-food');
+          return;
+        }
+
+        state.foodInventory[chosenFood.id]--;
+        const pfKey = getPlayerFoodKey(chosenFood.id);
+        if (window.playerFood && window.playerFood[pfKey] && window.playerFood[pfKey].count > 0) {
+          window.playerFood[pfKey].count--;
+        }
+        state.foodBowlAmount = 1.0;
+
+        curCat.state = 'EAT';
+        curCat.stateTimer = 5.0;
+        curCat.hunger = Math.min(100, (curCat.hunger || 0) + (chosenFood.hunger || 25));
+        if (chosenFood.moodBoost) curCat.mood = Math.min(100, (curCat.mood || 80) + chosenFood.moodBoost);
+
+        markDailyCare(curCat, 'feed');
+        checkCatEvolution(curCat);
+        syncActionToPython('feed', curCat, chosenFood.id);
+
+        state.owner.actionState = 'FEEDING';
+        setTimeout(() => { if (state.owner.actionState === 'FEEDING') state.owner.actionState = 'IDLE'; }, 3000);
+
+        sound.playChomp();
+        state.updateQuest('feed_3', 1);
+        state.addHearts(8);
+        updateHudUI();
+        updateCurrenciesUI();
+        spawnToast(`🍗 Đã cho ${curCat.name} ăn ${chosenFood.name}! (Còn x${state.foodInventory[chosenFood.id]})`);
+        state.save();
+      } catch (err) {
+        console.error('btn-act-feed error:', err);
       }
-
-      if (!chosenFood) {
-        spawnToast('⚠️ Hết đồ ăn rồi! Vào Cửa hàng mua thêm nhé.', '🛒');
-        openModal('modal-shop');
-        switchShopTab('shop-foods');
-        return;
-      }
-
-      state.foodInventory[chosenFood.id]--;
-      state.foodBowlAmount = 1.0;
-
-      curCat.state = 'EAT';
-      curCat.stateTimer = 5.0;
-      if (chosenFood.moodBoost) curCat.mood = 100;
-
-      markDailyCare(curCat, 'feed');
-      checkCatEvolution(curCat);
-      syncActionToPython('feed', curCat, chosenFood.id);
-
-      state.owner.actionState = 'FEEDING';
-      setTimeout(() => { if (state.owner.actionState === 'FEEDING') state.owner.actionState = 'IDLE'; }, 3000);
-
-      sound.playChomp();
-      state.updateQuest('feed_3', 1);
-      state.addHearts(8);
-      spawnToast(`🍗 Đã cho ${curCat.name} ăn ${chosenFood.name}!`);
-      state.save();
     });
 
     // 2. Cho uống (Drink)
@@ -12916,7 +12872,7 @@
             <div class="shop-card-title">${b.name}</div>
             <div class="shop-card-desc">${b.desc}</div>
             <div class="shop-card-price">🟡 ${b.price} Xu | 💖 ${b.priceHearts} Tim</div>
-            <button class="btn-buy" ${owned ? 'disabled style="background:#94A3B8;"' : (state.coins < b.price || state.hearts < b.priceHearts ? 'disabled' : '')} onclick="adoptCat('${b.id}')">${owned ? '✓ Đã Nhận Nuôi' : 'Nhận Nuôi'}</button>
+            <button class="btn-buy" ${owned ? 'disabled style="background:#94A3B8;"' : (state.coins < b.price || state.hearts < b.priceHearts ? 'style="opacity:0.75;"' : '')} onclick="adoptCat('${b.id}')">${owned ? '✓ Đã Nhận Nuôi' : 'Nhận Nuôi'}</button>
           `;
           catsGrid.appendChild(card);
         });
@@ -12933,7 +12889,7 @@
             <div class="shop-card-title">${food.name}</div>
             <div class="shop-card-desc">${food.desc}</div>
             <div class="shop-card-price">🟡 ${food.price} Xu</div>
-            <button class="btn-buy" ${state.coins < food.price ? 'disabled' : ''} onclick="buyFood('${food.id}')">Mua (+1 Túi đồ)</button>
+            <button class="btn-buy" ${state.coins < food.price ? 'style="opacity:0.75;"' : ''} onclick="buyFood('${food.id}')">Mua (+1 Túi đồ)</button>
           `;
           foodsGrid.appendChild(card);
         });
@@ -12951,7 +12907,7 @@
             <div class="shop-card-title">${furn.name}</div>
             <div class="shop-card-desc">${furn.desc}</div>
             <div class="shop-card-price">🟡 ${furn.price} Xu</div>
-            <button class="btn-buy" ${owned ? 'disabled style="background:#10B981;"' : (state.coins < furn.price ? 'disabled' : '')} onclick="buyFurniture('${furn.id}')">${owned ? '✓ Đã Sở Hữu' : 'Mua Nội Thất'}</button>
+            <button class="btn-buy" ${owned ? 'disabled style="background:#10B981;"' : (state.coins < furn.price ? 'style="opacity:0.75;"' : '')} onclick="buyFurniture('${furn.id}')">${owned ? '✓ Đã Sở Hữu' : 'Mua Nội Thất'}</button>
           `;
           furnGrid.appendChild(card);
         });
@@ -12973,7 +12929,7 @@
           <div class="shop-card-price">🟡 ${item.price} Xu | 💖 ${item.hearts} Tim</div>
           ${owned
             ? `<button class="btn-buy" style="background:${isEquipped ? '#10B981' : '#6366F1'};" onclick="toggleFashion('${item.id}')">${isEquipped ? '✓ Đang Đeo' : 'Đeo Cho Mèo'}</button>`
-            : `<button class="btn-buy" ${state.coins < item.price || state.hearts < item.hearts ? 'disabled' : ''} onclick="buyFashion('${item.id}')">Mua Đồ Đẹp</button>`
+            : `<button class="btn-buy" ${state.coins < item.price || state.hearts < item.hearts ? 'style="opacity:0.75;"' : ''} onclick="buyFashion('${item.id}')">Mua Đồ Đẹp</button>`
           }
         `;
         fashionGrid.appendChild(card);
@@ -12990,11 +12946,142 @@
     };
     window.renderShopItems = window.renderShopTab;
 
+    function showInsufficientCoinsAlert(needCoins, needHearts = 0) {
+      try {
+        const haveCoins = Math.floor(state.coins || 0);
+        const haveHearts = Math.floor(state.hearts || 0);
+        const parts = [];
+        if (haveCoins < needCoins) {
+          parts.push(`Không đủ Xu! Bạn có ${haveCoins} xu, cần ${needCoins} xu (thiếu ${needCoins - haveCoins} xu).`);
+        }
+        if (needHearts > 0 && haveHearts < needHearts) {
+          parts.push(`Không đủ Tim! Bạn có ${haveHearts} tim, cần ${needHearts} tim (thiếu ${needHearts - haveHearts} tim).`);
+        }
+        const msg = parts.join(' ') || 'Không đủ số dư để mua món này!';
+        const box = document.getElementById('shop-balance-alert');
+        const txt = document.getElementById('shop-balance-alert-text');
+        if (box && txt) {
+          txt.innerText = '⚠️ ' + msg;
+          box.style.display = 'flex';
+        }
+        sound.playBump();
+        spawnToast('⚠️ ' + msg);
+      } catch (err) {
+        console.error('showInsufficientCoinsAlert error:', err);
+      }
+    }
+
+    function hideInsufficientCoinsAlert() {
+      const box = document.getElementById('shop-balance-alert');
+      if (box) box.style.display = 'none';
+    }
+
+    window.saveGame = function () {
+      try {
+        if (typeof state !== 'undefined' && state && typeof state.save === 'function') state.save();
+      } catch (err) { console.error('saveGame error:', err); }
+    };
+
+    function renderInventoryModal() {
+      try {
+        const coinsEl = document.getElementById('inv-coins-display');
+        const heartsEl = document.getElementById('inv-hearts-display');
+        if (coinsEl) coinsEl.innerText = Math.floor(state.coins || 0);
+        if (heartsEl) heartsEl.innerText = Math.floor(state.hearts || 0);
+
+        const grid = document.getElementById('inventory-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        FOOD_ITEMS.forEach(food => {
+          const qty = Math.max(0, Number((state.foodInventory && state.foodInventory[food.id]) || 0));
+          const isEmpty = qty <= 0;
+          const card = document.createElement('div');
+          card.className = 'shop-card';
+          if (isEmpty) card.style.opacity = '0.68';
+          card.innerHTML = `
+            <div class="shop-card-icon">${renderShopItemIcon(food, 'food')}</div>
+            <div class="shop-card-title">${food.name}</div>
+            <div class="shop-card-desc">${food.desc}</div>
+            <div class="shop-card-price" style="color:${isEmpty ? '#DC2626' : '#059669'}; font-weight:900;">
+              ${isEmpty ? 'HẾT HÀNG (0)' : `Đang có: x${qty}`}
+            </div>
+            ${isEmpty
+              ? `<button class="btn-buy" style="background:#F59E0B;" onclick="closeModal('inventoryModal'); window.openShop('foods');">🛒 Đi mua</button>`
+              : `<button class="btn-buy" style="background:#10B981;" onclick="feedCatFromInventory('${food.id}')">🍽️ Cho ăn</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        console.error('renderInventoryModal error:', err);
+      }
+    }
+    window.renderInventoryModal = renderInventoryModal;
+
+    function openInventoryModal() {
+      try {
+        sound.init();
+        sound.playPop();
+        renderInventoryModal();
+        openModal('inventoryModal');
+      } catch (err) {
+        console.error('openInventoryModal error:', err);
+      }
+    }
+    window.openInventoryModal = openInventoryModal;
+
+    function feedCatFromInventory(foodId) {
+      try {
+        const food = FOOD_ITEMS.find(f => f.id === foodId);
+        const qty = Number((state.foodInventory && state.foodInventory[foodId]) || 0);
+        if (!food || qty <= 0) {
+          renderInventoryModal();
+          return;
+        }
+        const curCat = state.getSelectedCat();
+        if (!curCat) return;
+        if (curCat.hunger > 92) {
+          sound.playMeow(1.1, 'idle');
+          spawnToast(`😺 Bé ${curCat.name} đã no căng bụng rồi (${Math.round(curCat.hunger)}%)!`);
+          return;
+        }
+        state.foodInventory[foodId] = qty - 1;
+        const pfKey = getPlayerFoodKey(foodId);
+        if (window.playerFood && window.playerFood[pfKey] && window.playerFood[pfKey].count > 0) {
+          window.playerFood[pfKey].count--;
+        }
+        curCat.state = 'EAT';
+        curCat.stateTimer = 4.5;
+        curCat.hunger = Math.min(100, (curCat.hunger || 0) + (food.hunger || 25));
+        curCat.mood = Math.min(100, (curCat.mood || 80) + (food.moodBoost || 10));
+        markDailyCare(curCat, 'feed');
+        checkCatEvolution(curCat);
+        sound.playChomp();
+        state.updateQuest('feed_3', 1);
+        state.addHearts(8);
+        updateHudUI();
+        updateCurrenciesUI();
+        window.saveGame();
+        renderInventoryModal();
+        spawnToast(`🍗 Đã cho ${curCat.name} ăn ${food.name}! (Còn x${state.foodInventory[foodId]})`);
+      } catch (err) {
+        console.error('feedCatFromInventory error:', err);
+      }
+    }
+    window.feedCatFromInventory = feedCatFromInventory;
+
     window.adoptCat = function (breedId) {
-      const breed = CAT_BREEDS[breedId];
-      if (!breed || state.coins < breed.price || state.hearts < breed.priceHearts) return;
-      state.coins -= breed.price;
-      state.hearts -= breed.priceHearts;
+      try {
+        const breed = CAT_BREEDS[breedId];
+        if (!breed) return;
+        if (state.coins < breed.price || state.hearts < breed.priceHearts) {
+          showInsufficientCoinsAlert(breed.price, breed.priceHearts);
+          return;
+        }
+        hideInsufficientCoinsAlert();
+        state.coins -= breed.price;
+        state.hearts -= breed.priceHearts;
 
       const newCat = {
         uid: 'cat_' + Date.now(),
@@ -13027,51 +13114,71 @@
       state.save();
       syncBuyToPython('cat', breedId, breed.price, breed.priceHearts, newCat.name);
       spawnToast(`🎉 Chào mừng bé mèo ${breed.name} về với mái ấm!`);
+      } catch (err) { console.error('adoptCat error:', err); }
     };
 
     window.buyFood = function (foodId) {
-      const food = FOOD_ITEMS.find(f => f.id === foodId);
-      if (!food || state.coins < food.price) return;
-      state.coins -= food.price;
-      state.foodInventory[foodId] = (state.foodInventory[foodId] || 0) + 1;
-
-      const pfKey = getPlayerFoodKey(foodId);
-      if (window.playerFood) {
-        if (!window.playerFood[pfKey]) {
-          window.playerFood[pfKey] = {
-            name: food.name,
-            type: pfKey === 'milk' ? 'drink' : 'food',
-            count: 0,
-            hunger: food.hunger || 20,
-            joy: food.moodBoost || 15,
-            thirst: 40,
-            energy: 20,
-            icon: food.icon || '🥣',
-            canvasDraw: pfKey === 'milk' ? 'milk' : (pfKey === 'fish' ? 'fish' : (pfKey === 'pate' ? 'pate' : 'kibble'))
-          };
+      try {
+        const food = FOOD_ITEMS.find(f => f.id === foodId);
+        if (!food) return;
+        if (state.coins < food.price) {
+          showInsufficientCoinsAlert(food.price, 0);
+          return;
         }
-        window.playerFood[pfKey].count = (window.playerFood[pfKey].count || 0) + 1;
-      }
+        hideInsufficientCoinsAlert();
+        state.coins -= food.price;
+        state.foodInventory[foodId] = (state.foodInventory[foodId] || 0) + 1;
 
-      sound.playCoin();
-      updateCurrenciesUI();
-      renderShop();
-      state.save();
-      syncBuyToPython('food', foodId, food.price, 0);
-      spawnToast(`🎒 +1 ${food.name} vào túi đồ!`);
+        const pfKey = getPlayerFoodKey(foodId);
+        if (window.playerFood) {
+          if (!window.playerFood[pfKey]) {
+            window.playerFood[pfKey] = {
+              name: food.name,
+              type: pfKey === 'milk' ? 'drink' : 'food',
+              count: 0,
+              hunger: food.hunger || 20,
+              joy: food.moodBoost || 15,
+              thirst: 40,
+              energy: 20,
+              icon: food.icon || '🥣',
+              canvasDraw: pfKey === 'milk' ? 'milk' : (pfKey === 'fish' ? 'fish' : (pfKey === 'pate' ? 'pate' : 'kibble'))
+            };
+          }
+          window.playerFood[pfKey].count = (window.playerFood[pfKey].count || 0) + 1;
+        }
+
+        sound.playCoin();
+        updateCurrenciesUI();
+        renderShop();
+        if (document.getElementById('inventoryModal')?.classList.contains('open')) renderInventoryModal();
+        window.saveGame();
+        syncBuyToPython('food', foodId, food.price, 0);
+        spawnToast(`✅ Mua thành công! Đã cất +1 ${food.name} vào Tủ đồ.`);
+      } catch (err) {
+        console.error('buyFood error:', err);
+      }
     };
 
     window.buyFurniture = function (furnId) {
-      const furn = FURNITURE_ITEMS.find(f => f.id === furnId);
-      if (!furn || state.coins < furn.price) return;
-      state.coins -= furn.price;
-      state.furnitureUnlocked[furnId] = true;
-      sound.playCoin();
-      updateCurrenciesUI();
-      renderShop();
-      state.save();
-      syncBuyToPython('furniture', furnId, furn.price, 0);
-      spawnToast(`🛋️ Căn phòng vừa được trang trí: ${furn.name}!`);
+      try {
+        const furn = FURNITURE_ITEMS.find(f => f.id === furnId);
+        if (!furn) return;
+        if (state.coins < furn.price) {
+          showInsufficientCoinsAlert(furn.price, 0);
+          return;
+        }
+        hideInsufficientCoinsAlert();
+        state.coins -= furn.price;
+        state.furnitureUnlocked[furnId] = true;
+        sound.playCoin();
+        updateCurrenciesUI();
+        renderShop();
+        window.saveGame();
+        syncBuyToPython('furniture', furnId, furn.price, 0);
+        spawnToast(`🛋️ Căn phòng vừa được trang trí: ${furn.name}!`);
+      } catch (err) {
+        console.error('buyFurniture error:', err);
+      }
     };
 
     window.unlockPainting = function (paintingId) {
@@ -13127,16 +13234,25 @@
     };
 
     window.buyFashion = function (fashionId) {
-      const item = FASHION_ITEMS.find(f => f.id === fashionId);
-      if (!item || state.coins < item.price || state.hearts < item.hearts) return;
-      state.coins -= item.price;
-      state.hearts -= item.hearts;
-      state.fashionUnlocked[fashionId] = true;
-      sound.playCoin();
-      updateCurrenciesUI();
-      renderShop();
-      state.save();
-      spawnToast(`🎀 Đã mở khóa phụ kiện thời trang: ${item.name}!`);
+      try {
+        const item = FASHION_ITEMS.find(f => f.id === fashionId);
+        if (!item) return;
+        if (state.coins < item.price || state.hearts < item.hearts) {
+          showInsufficientCoinsAlert(item.price, item.hearts);
+          return;
+        }
+        hideInsufficientCoinsAlert();
+        state.coins -= item.price;
+        state.hearts -= item.hearts;
+        state.fashionUnlocked[fashionId] = true;
+        sound.playCoin();
+        updateCurrenciesUI();
+        renderShop();
+        window.saveGame();
+        spawnToast(`🎀 Đã mở khóa phụ kiện thời trang: ${item.name}!`);
+      } catch (err) {
+        console.error('buyFashion error:', err);
+      }
     };
 
     window.toggleFashion = function (fashionId) {
@@ -14132,7 +14248,7 @@
       arcadeConfettiRaf = requestAnimationFrame(tick);
     }
 
-    function showArcadeSummary({ gameKey, title, score, maxCombo, coins, hearts, replayFn }) {
+    function showArcadeSummary({ gameKey, title, score, maxCombo, coins, hearts, replayFn, level = null, won = true, nextFn = null }) {
       stopAllMinigameTimers();
       const { isNewRecord } = updateArcadeBestScore(gameKey, score);
       if (coins > 0) state.addCoins(coins);
@@ -14140,7 +14256,7 @@
       state.save();
       updateCurrenciesUI();
 
-      ['hub-view-menu', 'hub-view-whack', 'hub-view-match3', 'hub-view-spot', 'hub-view-catch', 'hub-view-memory', 'hub-view-whacktoy', 'hub-view-cloudjump', 'hub-view-match3pro', 'hub-view-stage15'].forEach(id => {
+      ['hub-view-menu', 'hub-view-whack', 'hub-view-match3', 'hub-view-spot', 'hub-view-catch', 'hub-view-memory', 'hub-view-whacktoy', 'hub-view-cloudjump', 'hub-view-match3pro', 'hub-view-stage15', 'hub-view-level-select'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
@@ -14156,9 +14272,19 @@
       if (recBadge) recBadge.style.display = isNewRecord ? 'inline-block' : 'none';
       const replayBtn = document.getElementById('btn-sum-replay');
       if (replayBtn) replayBtn.onclick = () => { if (typeof replayFn === 'function') replayFn(); };
+      const nextBtn = document.getElementById('btn-sum-next');
+      if (nextBtn) {
+        if (won && typeof nextFn === 'function') {
+          nextBtn.style.display = 'inline-block';
+          nextBtn.onclick = () => nextFn();
+        } else {
+          nextBtn.style.display = 'none';
+        }
+      }
 
-      sound.playFanfare();
-      launchArcadeConfetti();
+      if (won) sound.playFanfare();
+      else sound.playBump();
+      if (won) launchArcadeConfetti();
     }
 
     function stopAllMinigameTimers() {
@@ -14203,7 +14329,7 @@
     function backToGamesMenu() {
       stopAllMinigameTimers();
       document.getElementById('hub-modal-title').innerText = '🎮 Khu Vui Chơi Arcade Mèo Cưng';
-      ['hub-view-whack', 'hub-view-match3', 'hub-view-spot', 'hub-view-catch', 'hub-view-memory', 'hub-view-whacktoy', 'hub-view-cloudjump', 'hub-view-match3pro', 'hub-view-stage15', 'hub-view-summary'].forEach(id => {
+      ['hub-view-whack', 'hub-view-match3', 'hub-view-spot', 'hub-view-catch', 'hub-view-memory', 'hub-view-whacktoy', 'hub-view-cloudjump', 'hub-view-match3pro', 'hub-view-stage15', 'hub-view-level-select', 'hub-view-summary'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
@@ -14212,67 +14338,164 @@
       renderHubStages();
     }
 
-    const HIGH_SCORES_KEY = 'MY_LITTLE_CAT_HIGHSCORES_V1';
-    function loadStageHighScores() {
+    const LEVELS_15_KEY = 'MY_LITTLE_CAT_LEVELS_15_V1';
+    var activeLevelGameId = 'fish';
+    var activeLevelNum = 1;
+
+    const MINI_GAME_CATALOG = [
+      { id: 'fish', stageNum: 6, icon: '🍣', title: 'Hứng Cá Trời Rơi', bg: '#E0F2FE', border: '#BAE6FD', unit: 'đ' },
+      { id: 'cloud', stageNum: 7, icon: '☁️', title: 'Mèo Nhảy Lên Mây', bg: '#EDE9FE', border: '#DDD6FE', unit: 'm' },
+      { id: 'memory', stageNum: 8, icon: '🧩', title: 'Ghép Đôi Hình Mèo', bg: '#ECFDF5', border: '#A7F3D0', unit: 'đ' },
+      { id: 'whack', stageNum: 9, icon: '🔨', title: 'Đập Chuột Đồ Chơi', bg: '#FEF3C7', border: '#FDE68A', unit: 'đ' },
+      { id: 'bubble', stageNum: 10, icon: '🫧', title: 'Bắn Bong Bóng', bg: '#E0F2FE', border: '#7DD3FC', unit: 'đ' },
+      { id: 'laser', stageNum: 11, icon: '🔴', title: 'Phản Xạ Laser', bg: '#FFE4E6', border: '#FDA4AF', unit: 'đ' },
+      { id: 'pipe', stageNum: 12, icon: '🥛', title: 'Nối Ống Sữa', bg: '#F0FDF4', border: '#86EFAC', unit: 'đ' },
+      { id: 'runner', stageNum: 13, icon: '🏃', title: 'Mèo Chạy Vượt Rào', bg: '#FFF7ED', border: '#FDBA74', unit: 'm' },
+      { id: 'spotcat', stageNum: 14, icon: '🙀', title: 'Tìm Mèo Khác Biệt', bg: '#FAF5FF', border: '#D8B4FE', unit: 'đ' },
+      { id: 'taiyaki', stageNum: 15, icon: '🥞', title: 'Xếp Bánh Cá Taiyaki', bg: '#FFFBEB', border: '#FCD34D', unit: 'tầng' },
+      { id: 'spot', stageNum: 1, icon: '🔍', title: 'Tìm Điểm Khác Biệt', bg: '#FCE7F3', border: '#FBCFE8', unit: 'đ' },
+      { id: 'match3', stageNum: 5, icon: '🍡', title: 'Nối Đồ Ăn 6x6', bg: '#FFF1F2', border: '#FECDD3', unit: 'đ' }
+    ];
+
+    function loadLevels15Progress() {
       try {
-        const raw = localStorage.getItem(HIGH_SCORES_KEY);
+        const raw = localStorage.getItem(LEVELS_15_KEY);
         return raw ? JSON.parse(raw) : {};
       } catch (e) { return {}; }
     }
-    function saveStageHighScore(stageKey, score) {
-      const hs = loadStageHighScores();
-      const prev = Number(hs[stageKey]) || 0;
-      if (score > prev) {
-        hs[stageKey] = score;
-        try { localStorage.setItem(HIGH_SCORES_KEY, JSON.stringify(hs)); } catch (e) {}
-      }
-      return Math.max(prev, score);
+
+    function getGameLevelProgress(gameId) {
+      const all = loadLevels15Progress();
+      const cur = all[gameId] || {};
+      return {
+        unlocked: Math.max(1, Math.min(15, Number(cur.unlocked) || 1)),
+        stars: cur.stars || {},
+        bests: cur.bests || {}
+      };
     }
+
+    function saveLevel15Result(gameId, level, score, won, stars) {
+      try {
+        const all = loadLevels15Progress();
+        if (!all[gameId]) all[gameId] = { unlocked: 1, stars: {}, bests: {} };
+        const g = all[gameId];
+        if (!g.stars) g.stars = {};
+        if (!g.bests) g.bests = {};
+        const prevBest = Number(g.bests[level]) || 0;
+        if (score > prevBest) g.bests[level] = score;
+        if (won) {
+          g.stars[level] = Math.max(Number(g.stars[level]) || 0, stars || 1);
+          if (level >= (g.unlocked || 1) && level < 15) {
+            g.unlocked = level + 1;
+          }
+        }
+        localStorage.setItem(LEVELS_15_KEY, JSON.stringify(all));
+      } catch (e) {
+        console.error('saveLevel15Result error:', e);
+      }
+    }
+
+    function openGameLevelSelect(gameId) {
+      try {
+        stopAllMinigameTimers();
+        activeLevelGameId = gameId || 'fish';
+        const meta = MINI_GAME_CATALOG.find(g => g.id === activeLevelGameId) || MINI_GAME_CATALOG[0];
+        const gp = getGameLevelProgress(meta.id);
+
+        ['hub-view-menu', 'hub-view-whack', 'hub-view-match3', 'hub-view-spot', 'hub-view-catch', 'hub-view-memory', 'hub-view-whacktoy', 'hub-view-cloudjump', 'hub-view-match3pro', 'hub-view-stage15', 'hub-view-summary'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        });
+        const lsView = document.getElementById('hub-view-level-select');
+        if (lsView) lsView.style.display = 'block';
+        document.getElementById('hub-modal-title').innerText = `${meta.icon} ${meta.title} — 15 Màn Chơi`;
+        document.getElementById('ls-game-title').innerText = `${meta.icon} Chọn Màn (${gp.unlocked}/15 đã mở)`;
+
+        const grid = document.getElementById('ls-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        for (let lv = 1; lv <= 15; lv++) {
+          const unlocked = lv <= gp.unlocked;
+          const stCount = Number(gp.stars[lv]) || 0;
+          const bestVal = Number(gp.bests[lv]) || 0;
+          const tierBg = lv <= 5 ? '#DCFCE7' : (lv <= 10 ? '#FEF3C7' : '#FFE4E6');
+          const tierBorder = lv <= 5 ? '#86EFAC' : (lv <= 10 ? '#FCD34D' : '#FDA4AF');
+          const btn = document.createElement('button');
+          btn.disabled = !unlocked;
+          btn.style.cssText = `padding: 9px 4px; border-radius: 12px; border: 2px solid ${unlocked ? (lv === gp.unlocked ? '#EC4899' : tierBorder) : '#E2E8F0'}; background: ${unlocked ? tierBg : '#F1F5F9'}; cursor: ${unlocked ? 'pointer' : 'not-allowed'}; opacity: ${unlocked ? '1' : '0.6'}; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: Nunito, sans-serif;`;
+          btn.innerHTML = `
+            <span style="font-size:0.84rem; font-weight:900; color:${unlocked ? '#334155' : '#94A3B8'};">${unlocked ? 'Màn ' + lv : '🔒 ' + lv}</span>
+            <span style="font-size:0.72rem;">${unlocked ? (stCount > 0 ? '⭐'.repeat(stCount) : '☆☆☆') : 'Khóa'}</span>
+            <span style="font-size:0.66rem; font-weight:800; color:#64748B;">${bestVal > 0 ? (bestVal + meta.unit) : (lv <= 5 ? 'Dễ' : (lv <= 10 ? 'TB' : 'Khó'))}</span>
+          `;
+          if (unlocked) {
+            btn.onclick = () => {
+              try {
+                launchGameLevel(meta.id, lv);
+              } catch (err) {
+                console.error('launchGameLevel error:', err);
+              }
+            };
+          }
+          grid.appendChild(btn);
+        }
+      } catch (err) {
+        console.error('openGameLevelSelect error:', err);
+      }
+    }
+    window.openGameLevelSelect = openGameLevelSelect;
+
+    function openCurrentGameLevelSelect() {
+      openGameLevelSelect(activeLevelGameId || 'fish');
+    }
+    window.openCurrentGameLevelSelect = openCurrentGameLevelSelect;
+
+    function launchGameLevel(gameId, level) {
+      try {
+        activeLevelGameId = gameId;
+        activeLevelNum = Math.max(1, Math.min(15, Number(level) || 1));
+        const meta = MINI_GAME_CATALOG.find(g => g.id === gameId);
+        if (gameId === 'spot') {
+          startSpotStage(((activeLevelNum - 1) % 5) + 1);
+          return;
+        }
+        if (gameId === 'match3') {
+          startMatch3ProGame();
+          return;
+        }
+        if (meta && meta.stageNum >= 6) {
+          startStage15(meta.stageNum, activeLevelNum);
+        }
+      } catch (err) {
+        console.error('launchGameLevel error:', err);
+      }
+    }
+    window.launchGameLevel = launchGameLevel;
 
     function renderHubStages() {
       try {
         const menu = document.getElementById('hub-view-menu');
         if (!menu) return;
-        const bests = loadArcadeBestScores();
-        const hs = loadStageHighScores();
-        const spotProg = getMgProg().spot || { unlocked: 1, cleared: [] };
-
-        const stages = [
-          { num: 1, icon: '🔍', title: 'Tìm Điểm Khác Biệt', bg: '#FCE7F3', border: '#FBCFE8', best: `Màn ${spotProg.unlocked || 1}/5`, fn: () => startSpotStage(spotProg.unlocked || 1) },
-          { num: 2, icon: '🐟', title: 'Hứng Cá Rơi Pro', bg: '#E0F2FE', border: '#BAE6FD', best: `${bests.fish || 0}đ`, fn: () => startCatchFishGame() },
-          { num: 3, icon: '🃏', title: 'Lật Thẻ Nhớ Pro', bg: '#ECFDF5', border: '#A7F3D0', best: `${bests.memory || 0}đ`, fn: () => startMemoryMatchGame() },
-          { num: 4, icon: '🐱', title: 'Đập Chuột Ló Đầu', bg: '#FEF3C7', border: '#FDE68A', best: `${bests.whacktoy || 0}đ`, fn: () => startWhackToyGame() },
-          { num: 5, icon: '🍡', title: 'Nối Đồ Ăn 6x6', bg: '#FFF1F2', border: '#FECDD3', best: `${bests.match3pro || 0}đ`, fn: () => startMatch3ProGame() },
-          { num: 6, icon: '🍣', title: 'Hứng Cá Trời Rơi', bg: '#E0F2FE', border: '#BAE6FD', best: `${hs.s6 || 0}đ`, fn: () => startStage15(6) },
-          { num: 7, icon: '☁️', title: 'Mèo Nhảy Lên Mây', bg: '#EDE9FE', border: '#DDD6FE', best: `${hs.s7 || 0}m`, fn: () => startStage15(7) },
-          { num: 8, icon: '🧩', title: 'Ghép Đôi Hình Mèo', bg: '#ECFDF5', border: '#A7F3D0', best: `${hs.s8 || 0}đ`, fn: () => startStage15(8) },
-          { num: 9, icon: '🔨', title: 'Đập Chuột Đồ Chơi', bg: '#FEF3C7', border: '#FDE68A', best: `${hs.s9 || 0}đ`, fn: () => startStage15(9) },
-          { num: 10, icon: '🫧', title: 'Bắn Bong Bóng', bg: '#E0F2FE', border: '#7DD3FC', best: `${hs.s10 || 0}đ`, fn: () => startStage15(10) },
-          { num: 11, icon: '🔴', title: 'Phản Xạ Laser', bg: '#FFE4E6', border: '#FDA4AF', best: `${hs.s11 || 0}đ`, fn: () => startStage15(11) },
-          { num: 12, icon: '🥛', title: 'Nối Ống Sữa', bg: '#F0FDF4', border: '#86EFAC', best: `${hs.s12 || 0}đ`, fn: () => startStage15(12) },
-          { num: 13, icon: '🏃', title: 'Mèo Chạy Vượt Rào', bg: '#FFF7ED', border: '#FDBA74', best: `${hs.s13 || 0}m`, fn: () => startStage15(13) },
-          { num: 14, icon: '🙀', title: 'Tìm Mèo Khác Biệt', bg: '#FAF5FF', border: '#D8B4FE', best: `${hs.s14 || 0}đ`, fn: () => startStage15(14) },
-          { num: 15, icon: '🥞', title: 'Xếp Bánh Cá Taiyaki', bg: '#FFFBEB', border: '#FCD34D', best: `${hs.s15 || 0}đ`, fn: () => startStage15(15) }
-        ];
-
         menu.innerHTML = '';
-        stages.forEach(st => {
+        MINI_GAME_CATALOG.forEach(g => {
+          const gp = getGameLevelProgress(g.id);
+          const totalStars = Object.values(gp.stars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
           const card = document.createElement('div');
           card.className = 'arcade-game-card';
-          card.style.background = st.bg;
-          card.style.borderColor = st.border;
+          card.style.background = g.bg;
+          card.style.borderColor = g.border;
           card.style.padding = '10px';
           card.innerHTML = `
             <div>
-              <div style="font-size:0.68rem; font-weight:900; color:#BE185D; background:rgba(255,255,255,0.85); display:inline-block; padding:2px 8px; border-radius:999px; margin-bottom:4px;">Màn ${st.num}</div>
-              <div class="arcade-card-icon" style="font-size:1.75rem;">${st.icon}</div>
-              <div class="arcade-card-title" style="font-size:0.84rem; font-weight:900; color:#4A3E3D; margin-bottom:3px;">${st.title}</div>
-              <div class="arcade-card-meta" style="font-size:0.72rem; color:#64748B; margin-bottom:8px;">🏆 Kỷ lục: <b>${st.best}</b></div>
+              <div style="font-size:0.68rem; font-weight:900; color:#BE185D; background:rgba(255,255,255,0.88); display:inline-block; padding:2px 8px; border-radius:999px; margin-bottom:4px;">15 Màn • Mở ${gp.unlocked}/15</div>
+              <div class="arcade-card-icon" style="font-size:1.75rem;">${g.icon}</div>
+              <div class="arcade-card-title" style="font-size:0.84rem; font-weight:900; color:#4A3E3D; margin-bottom:3px;">${g.title}</div>
+              <div class="arcade-card-meta" style="font-size:0.72rem; color:#64748B; margin-bottom:8px;">⭐ Sao: <b>${totalStars}/45</b></div>
             </div>
-            <button class="btn-buy" style="width:100%; padding:6px 10px; font-size:0.78rem; background:#F472B6;">Chơi</button>
+            <button class="btn-buy" style="width:100%; padding:6px 10px; font-size:0.76rem; background:#F472B6;">Chọn Màn</button>
           `;
           card.querySelector('button').onclick = () => {
-            try { st.fn(); } catch (err) { console.error('MiniGame stage launch error:', err); }
+            try { openGameLevelSelect(g.id); } catch (err) { console.error('openGameLevelSelect click error:', err); }
           };
           menu.appendChild(card);
         });
@@ -16221,31 +16444,52 @@
        16.5. 10 NEW MINI-GAME STAGES (MÀN 6 -> MÀN 15) WITH CLEANUP & HIGHSCORES
        ========================================================================== */
     var s15CurrentNum = 6;
+    var s15CurrentLevel = 1;
     var s15Active = false;
     var s15IntervalId = null;
     var s15TimeoutId = null;
     var s15RafId = null;
     var s15KeyHandler = null;
 
+    function getStage15GameId(num) {
+      const map = { 6: 'fish', 7: 'cloud', 8: 'memory', 9: 'whack', 10: 'bubble', 11: 'laser', 12: 'pipe', 13: 'runner', 14: 'spotcat', 15: 'taiyaki' };
+      return map[num] || 'fish';
+    }
+
     try {
       window.finishStage15 = function (opts) {
         try {
           if (!s15Active) return;
           s15Active = false;
-          const { stageNum, title, score, combo = 0, coins = 0, hearts = 0, statKey = '', statBoost = 0 } = opts;
-          saveStageHighScore('s' + stageNum, score);
+          const { stageNum, level = s15CurrentLevel, title, score, goal = 0, combo = 0, coins = 0, hearts = 0, statKey = '', statBoost = 0, forceWon = null } = opts;
+          const gameId = getStage15GameId(stageNum);
+          const won = (forceWon !== null) ? !!forceWon : (score >= goal);
+          const stars = !won ? 0 : (score >= goal * 1.6 ? 3 : (score >= goal * 1.25 ? 2 : 1));
+          saveLevel15Result(gameId, level, score, won, stars);
+
+          const finalCoins = won ? Math.max(coins, 20 + level * 6) : Math.max(5, Math.floor(coins * 0.3));
+          const finalHearts = won ? (hearts + (level >= 11 ? 8 : (level >= 6 ? 4 : 2))) : 0;
+
           const selCat = state && typeof state.getSelectedCat === 'function' ? state.getSelectedCat() : null;
-          if (selCat && statKey && statBoost > 0) {
+          if (won && selCat && statKey && statBoost > 0) {
             selCat[statKey] = Math.min(100, (selCat[statKey] !== undefined ? selCat[statKey] : 80) + statBoost);
           }
+
+          const statusTitle = won
+            ? `🎉 Thắng Màn ${level}! (${'⭐'.repeat(stars)})`
+            : `😿 Chưa đạt mục tiêu Màn ${level} (${score}/${goal})`;
+
           showArcadeSummary({
-            gameKey: 's' + stageNum,
-            title,
+            gameKey: `${gameId}_lv${level}`,
+            title: statusTitle,
             score,
             maxCombo: combo,
-            coins,
-            hearts,
-            replayFn: () => window.startStage15(stageNum)
+            coins: finalCoins,
+            hearts: finalHearts,
+            level,
+            won,
+            replayFn: () => window.startStage15(stageNum, level),
+            nextFn: (won && level < 15) ? () => window.startStage15(stageNum, level + 1) : null
           });
         } catch (err) {
           console.error('finishStage15 error:', err);
@@ -16253,7 +16497,7 @@
       };
 
       window.replayCurrentStage15 = function () {
-        window.startStage15(s15CurrentNum);
+        window.startStage15(s15CurrentNum, s15CurrentLevel);
       };
     } catch (initErr) {
       console.error('MiniGame 6-15 wrapper init error:', initErr);
@@ -16266,11 +16510,18 @@
       if (typeof window.replayCurrentStage15 === 'function') window.replayCurrentStage15();
     }
 
-    function startStage15(num) {
+    function startStage15(num, level = 1) {
       try {
         stopAllMinigameTimers();
+        const lv = Math.max(1, Math.min(15, Number(level) || 1));
         s15CurrentNum = num;
+        s15CurrentLevel = lv;
         s15Active = true;
+        activeLevelGameId = getStage15GameId(num);
+        activeLevelNum = lv;
+        const tierLabel = lv <= 5 ? 'Dễ' : (lv <= 10 ? 'Trung bình' : 'Khó');
+        const spdMult = 1 + (lv - 1) * 0.08;
+        const goalMult = 1 + (lv - 1) * 0.22;
         document.getElementById('hub-view-menu').style.display = 'none';
         document.getElementById('hub-view-summary').style.display = 'none';
         document.getElementById('hub-view-stage15').style.display = 'block';
@@ -16281,38 +16532,44 @@
         const hintEl = document.getElementById('s15-hint');
         body.innerHTML = '';
 
-        // MÀN 6: HỨNG CÁ TRỜI RƠI
+        // MÀN 6: HỨNG CÁ TRỜI RƠI (15 LEVELS)
         if (num === 6) {
-          document.getElementById('hub-modal-title').innerText = '🍣 Màn 6: Hứng Cá Trời Rơi';
-          hintEl.innerText = 'Di chuyển chuột hoặc phím ⬅️ ➡️ để hứng cá hồi, tôm, pate • Né xương cá & bom (3 tim)!';
+          const goal = Math.round(40 + lv * 18);
+          const dur = lv <= 5 ? 32 : (lv <= 10 ? 28 : 24);
+          document.getElementById('hub-modal-title').innerText = `🍣 Hứng Cá Trời Rơi — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Mục tiêu: ${goal} điểm trong ${dur}s • Màn cao rơi nhanh & nhiều cá vàng x2/x3!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 300;
           c.style.cssText = 'border-radius:14px; border:3px solid #BAE6FD; background:#E0F2FE; max-width:100%; cursor:ew-resize;';
           body.appendChild(c);
           const g = c.getContext('2d');
-          let catX = 250, score = 0, lives = 3, tLeft = 30, items = [], keys = {};
+          let catX = 250, score = 0, lives = 3, tLeft = dur, items = [], keys = {};
           const types = [
-            { icon: '🐟', pts: 10, bad: false }, { icon: '🦐', pts: 15, bad: false },
-            { icon: '🥫', pts: 20, bad: false }, { icon: '🦴', pts: -1, bad: true }, { icon: '💣', pts: -1, bad: true }
+            { icon: '🐟', pts: 10, bad: false },
+            { icon: '🦐', pts: 15, bad: false },
+            { icon: '🥫', pts: lv >= 11 ? 30 : 20, bad: false },
+            { icon: '🦴', pts: -1, bad: true },
+            ...(lv >= 6 ? [{ icon: '💣', pts: -1, bad: true }] : []),
+            ...(lv >= 11 ? [{ icon: '🐠', pts: 35, bad: false }] : [])
           ];
           c.onmousemove = (e) => { const r = c.getBoundingClientRect(); catX = Math.max(28, Math.min(472, (e.clientX - r.left) * (500 / r.width))); };
           c.ontouchmove = (e) => { e.preventDefault(); const r = c.getBoundingClientRect(); catX = Math.max(28, Math.min(472, (e.touches[0].clientX - r.left) * (500 / r.width))); };
           s15KeyHandler = (e) => { keys[e.key] = e.type === 'keydown'; };
           window.addEventListener('keydown', s15KeyHandler);
-          st1.innerText = '🏆 Điểm: 0'; st2.innerText = '❤️❤️❤️'; tmEl.innerText = '⏱️ 30s';
+          st1.innerText = `🏆 0 / ${goal}`; st2.innerText = '❤️❤️❤️'; tmEl.innerText = `⏱️ ${dur}s`;
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 6, title: '🍣 Hoàn Thành Hứng Cá!', score, coins: Math.max(25, Math.floor(score / 4)), statKey: 'hunger', statBoost: 10 });
+            if (tLeft <= 0) finishStage15({ stageNum: 6, level: lv, score, goal, coins: Math.max(20, Math.floor(score / 4)), statKey: 'hunger', statBoost: 10 });
           }, 1000);
           let last = performance.now();
           function loop6(now) {
             if (!s15Active) return;
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
-            if (keys['ArrowLeft'] || keys['a']) catX = Math.max(28, catX - 280 * dt);
-            if (keys['ArrowRight'] || keys['d']) catX = Math.min(472, catX + 280 * dt);
-            if (Math.random() < dt * 2.6) {
+            if (keys['ArrowLeft'] || keys['a']) catX = Math.max(28, catX - 290 * dt);
+            if (keys['ArrowRight'] || keys['d']) catX = Math.min(472, catX + 290 * dt);
+            if (Math.random() < dt * (2.2 + lv * 0.14)) {
               const tp = types[Math.floor(Math.random() * types.length)];
-              items.push({ x: 25 + Math.random() * 450, y: -15, vy: 130 + Math.random() * 90, ...tp });
+              items.push({ x: 25 + Math.random() * 450, y: -15, vy: (115 + Math.random() * 75) * spdMult, ...tp });
             }
             g.clearRect(0, 0, 500, 300);
             g.fillStyle = '#BAE6FD'; g.fillRect(0, 268, 500, 32);
@@ -16327,9 +16584,9 @@
                 if (it.bad) {
                   lives--; sound.playBump();
                   st2.innerText = '❤️'.repeat(Math.max(0, lives)) || '💔';
-                  if (lives <= 0) { finishStage15({ stageNum: 6, title: '💣 Hết Tim Rồi!', score, coins: Math.max(15, Math.floor(score / 5)), statKey: 'hunger', statBoost: 10 }); return; }
+                  if (lives <= 0) { finishStage15({ stageNum: 6, level: lv, score, goal, forceWon: false, coins: 10 }); return; }
                 } else {
-                  score += it.pts; sound.playCoin(); st1.innerText = `🏆 Điểm: ${score}`;
+                  score += it.pts; sound.playCoin(); st1.innerText = `🏆 ${score} / ${goal}`;
                 }
               } else if (it.y > 315) items.splice(i, 1);
             }
@@ -16339,21 +16596,24 @@
           return;
         }
 
-        // MÀN 7: MÈO NHẢY LÊN MÂY
+        // MÀN 7: MÈO NHẢY LÊN MÂY (15 LEVELS)
         if (num === 7) {
-          document.getElementById('hub-modal-title').innerText = '☁️ Màn 7: Mèo Nhảy Lên Mây';
-          hintEl.innerText = 'Di chuyển chuột hoặc ⬅️ ➡️ • Mây xanh lá bật cao x2, mây xám nứt vỡ sau 1 lần dẫm!';
+          const goal = Math.round(30 + lv * 14);
+          document.getElementById('hub-modal-title').innerText = `☁️ Mèo Nhảy Lên Mây — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Đạt độ cao ${goal}m để qua màn! Mây xanh lá bật cao x2, mây xám nứt vỡ!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 300;
           c.style.cssText = 'border-radius:14px; border:3px solid #DDD6FE; background:linear-gradient(#DBEAFE,#EDE9FE); max-width:100%; cursor:ew-resize;';
           body.appendChild(c);
           const g = c.getContext('2d');
           let px = 250, py = 240, vx = 0, vy = -380, maxH = 0, camY = 0;
+          const crackChance = lv <= 5 ? 0.12 : (lv <= 10 ? 0.25 : 0.38);
+          const platW = lv <= 5 ? 82 : (lv <= 10 ? 72 : 62);
           const plats = [];
-          for (let i = 0; i < 8; i++) plats.push({ x: 40 + Math.random() * 360, y: 270 - i * 42, w: 74, type: i === 0 ? 'normal' : (Math.random() < 0.2 ? 'spring' : (Math.random() < 0.25 ? 'crack' : 'normal')), broken: false });
+          for (let i = 0; i < 8; i++) plats.push({ x: 40 + Math.random() * 360, y: 270 - i * 42, w: platW, type: i === 0 ? 'normal' : (Math.random() < 0.2 ? 'spring' : (Math.random() < crackChance ? 'crack' : 'normal')), broken: false });
           c.onmousemove = (e) => { const r = c.getBoundingClientRect(); const tx = (e.clientX - r.left) * (500 / r.width); vx = (tx - px) * 6; };
-          s15KeyHandler = (e) => { if (e.key === 'ArrowLeft') vx = -240; if (e.key === 'ArrowRight') vx = 240; };
+          s15KeyHandler = (e) => { if (e.key === 'ArrowLeft') vx = -250; if (e.key === 'ArrowRight') vx = 250; };
           window.addEventListener('keydown', s15KeyHandler);
-          st1.innerText = '☁️ Độ cao: 0m'; st2.innerText = '✨ Nhảy cao nào!'; tmEl.innerText = '♾️ Tự do';
+          st1.innerText = `☁️ 0m / ${goal}m`; st2.innerText = `✨ Mục tiêu: ${goal}m`; tmEl.innerText = `Màn ${lv}`;
           let last = performance.now();
           function loop7(now) {
             if (!s15Active) return;
@@ -16363,7 +16623,7 @@
             if (vy > 0) {
               for (const p of plats) {
                 if (!p.broken && px > p.x - 12 && px < p.x + p.w + 12 && py >= p.y - 12 && py <= p.y + 12) {
-                  vy = p.type === 'spring' ? -590 : -390;
+                  vy = p.type === 'spring' ? -590 : -395;
                   if (p.type === 'crack') p.broken = true;
                   sound.playPop();
                 }
@@ -16372,12 +16632,16 @@
             if (py < 130) {
               const diff = 130 - py; py = 130; camY += diff;
               maxH = Math.max(maxH, Math.floor(camY / 8));
-              st1.innerText = `☁️ Độ cao: ${maxH}m`;
+              st1.innerText = `☁️ ${maxH}m / ${goal}m`;
+              if (maxH >= goal) {
+                finishStage15({ stageNum: 7, level: lv, score: maxH, goal, forceWon: true, coins: Math.max(25, Math.floor(maxH / 2)), statKey: 'mood', statBoost: 15 });
+                return;
+              }
               for (const p of plats) {
                 p.y += diff;
                 if (p.y > 310) {
                   p.y = -10; p.x = 30 + Math.random() * 380; p.broken = false;
-                  p.type = Math.random() < 0.2 ? 'spring' : (Math.random() < 0.25 ? 'crack' : 'normal');
+                  p.type = Math.random() < 0.2 ? 'spring' : (Math.random() < crackChance ? 'crack' : 'normal');
                 }
               }
             }
@@ -16391,7 +16655,7 @@
             g.font = '30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
             g.fillText('🐱', px, py - 10);
             if (py > 325) {
-              finishStage15({ stageNum: 7, title: '☁️ Tổng Kết Mèo Nhảy Mây!', score: maxH, coins: Math.max(20, Math.floor(maxH / 2)), statKey: 'mood', statBoost: 15 });
+              finishStage15({ stageNum: 7, level: lv, score: maxH, goal, forceWon: maxH >= goal, coins: 15, statKey: 'mood', statBoost: 10 });
               return;
             }
             s15RafId = requestAnimationFrame(loop7);
@@ -16400,25 +16664,28 @@
           return;
         }
 
-        // MÀN 8: GHÉP ĐÔI HÌNH MÈO 4x4
+        // MÀN 8: GHÉP ĐÔI HÌNH MÈO (15 LEVELS)
         if (num === 8) {
-          document.getElementById('hub-modal-title').innerText = '🧩 Màn 8: Ghép Đôi Hình Mèo 4x4';
-          hintEl.innerText = 'Lật khớp 8 cặp hình mèo & đồ ăn trước khi hết 60 giây (ít lượt lật thưởng càng cao)!';
-          const icons = ['🐱', '🐟', '🧶', '🥛', '🍤', '🔔', '🎀', '🐾'];
+          const pairsCount = lv <= 5 ? 6 : 8;
+          const dur = Math.max(32, 72 - lv * 2);
+          document.getElementById('hub-modal-title').innerText = `🧩 Ghép Đôi Hình Mèo — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Ghép hết ${pairsCount} cặp trước ${dur} giây!`;
+          const allIcons = ['🐱', '🐟', '🧶', '🥛', '🍤', '🔔', '🎀', '🐾'];
+          const icons = allIcons.slice(0, pairsCount);
           const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
           const grid = document.createElement('div');
-          grid.style.cssText = 'display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:280px;';
+          grid.style.cssText = `display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:280px;`;
           body.appendChild(grid);
-          let flipped = [], matched = 0, moves = 0, tLeft = 60, locked = false;
-          st1.innerText = '🧩 Cặp: 0/8'; st2.innerText = '🔄 Lượt: 0'; tmEl.innerText = '⏱️ 60s';
+          let flipped = [], matched = 0, moves = 0, tLeft = dur, locked = false;
+          st1.innerText = `🧩 0/${pairsCount}`; st2.innerText = '🔄 Lượt: 0'; tmEl.innerText = `⏱️ ${dur}s`;
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 8, title: '⏰ Hết Giờ Ghép Đôi!', score: matched * 20, coins: matched * 5 });
+            if (tLeft <= 0) finishStage15({ stageNum: 8, level: lv, score: matched * 15, goal: pairsCount * 20, forceWon: false, coins: 10 });
           }, 1000);
           deck.forEach((ic) => {
             const btn = document.createElement('button');
-            btn.style.cssText = 'height:58px; border-radius:12px; border:2px solid #A7F3D0; background:#ECFDF5; font-size:1.6rem; cursor:pointer;';
+            btn.style.cssText = 'height:56px; border-radius:12px; border:2px solid #A7F3D0; background:#ECFDF5; font-size:1.55rem; cursor:pointer;';
             btn.innerText = '🐾';
             btn.onclick = () => {
               if (!s15Active || locked || btn.dataset.done || flipped.includes(btn)) return;
@@ -16429,11 +16696,11 @@
                 if (a.innerText === b.innerText) {
                   a.dataset.done = b.dataset.done = '1';
                   a.style.borderColor = b.style.borderColor = '#10B981';
-                  matched++; st1.innerText = `🧩 Cặp: ${matched}/8`;
+                  matched++; st1.innerText = `🧩 ${matched}/${pairsCount}`;
                   flipped = []; sound.playCoin();
-                  if (matched === 8) {
-                    const sc = Math.max(80, 220 - moves * 5 + tLeft * 2);
-                    finishStage15({ stageNum: 8, title: '🎉 Ghép Đôi Hoàn Hảo!', score: sc, coins: Math.max(40, Math.floor(sc / 3)), hearts: moves <= 14 ? 15 : 8 });
+                  if (matched === pairsCount) {
+                    const sc = Math.max(80, 200 - moves * 4 + tLeft * 3);
+                    finishStage15({ stageNum: 8, level: lv, score: sc, goal: 80, forceWon: true, coins: Math.max(35, Math.floor(sc / 3)), hearts: moves <= 14 ? 10 : 5 });
                   }
                 } else {
                   locked = true;
@@ -16441,7 +16708,7 @@
                     a.innerText = b.innerText = '🐾';
                     a.style.background = b.style.background = '#ECFDF5';
                     flipped = []; locked = false;
-                  }, 550);
+                  }, lv >= 11 ? 380 : 520);
                 }
               }
             };
@@ -16450,16 +16717,18 @@
           return;
         }
 
-        // MÀN 9: ĐẬP CHUỘT ĐỒ CHƠI (3x3, 30s, 10s cuối nhanh dần)
+        // MÀN 9: ĐẬP CHUỘT ĐỒ CHƠI (15 LEVELS)
         if (num === 9) {
-          document.getElementById('hub-modal-title').innerText = '🔨 Màn 9: Đập Chuột Đồ Chơi';
-          hintEl.innerText = 'Đập Chuột bông (+10đ), Chuột vàng (+30đ x3), né Bom (-20đ)! 10 giây cuối siêu nhanh!';
+          const goal = Math.round(50 + lv * 22);
+          const dur = lv <= 5 ? 30 : (lv <= 10 ? 28 : 25);
+          document.getElementById('hub-modal-title').innerText = `🔨 Đập Chuột Đồ Chơi — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Mục tiêu: ${goal}đ trong ${dur}s • Chuột vàng +30đ, Bom -20đ!`;
           const grid = document.createElement('div');
           grid.style.cssText = 'display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:270px; background:#FEF3C7; padding:12px; border-radius:16px; border:2px solid #FDE68A;';
           body.appendChild(grid);
-          let score = 0, tLeft = 30, slots = Array(9).fill(null);
+          let score = 0, tLeft = dur, slots = Array(9).fill(null);
           const btns = [];
-          st1.innerText = '🏆 Điểm: 0'; st2.innerText = '🐭 Chuột vàng x3!'; tmEl.innerText = '⏱️ 30s';
+          st1.innerText = `🏆 0 / ${goal}`; st2.innerText = '🐭 Chuột vàng x3!'; tmEl.innerText = `⏱️ ${dur}s`;
           for (let i = 0; i < 9; i++) {
             const b = document.createElement('button');
             b.style.cssText = 'height:72px; border-radius:14px; border:2px solid #D97706; background:#FFFDF8; font-size:2rem; cursor:pointer;';
@@ -16470,41 +16739,45 @@
               if (kind === 'bomb') { score = Math.max(0, score - 20); sound.playBump(); }
               else if (kind === 'gold') { score += 30; sound.playFanfare(); }
               else { score += 10; sound.playCoin(); }
-              st1.innerText = `🏆 Điểm: ${score}`;
+              st1.innerText = `🏆 ${score} / ${goal}`;
             };
             grid.appendChild(b); btns.push(b);
           }
           function spawn9() {
             if (!s15Active) return;
             slots.fill(null); btns.forEach(b => b.innerText = '🕳️');
-            const count = tLeft <= 10 ? 2 : 1;
+            const count = (lv >= 11 || tLeft <= 10) ? 2 : 1;
             for (let k = 0; k < count; k++) {
               const idx = Math.floor(Math.random() * 9);
               const r = Math.random();
-              slots[idx] = r < 0.2 ? 'bomb' : (r < 0.42 ? 'gold' : 'mouse');
+              const bombP = lv <= 5 ? 0.12 : (lv <= 10 ? 0.22 : 0.3);
+              slots[idx] = r < bombP ? 'bomb' : (r < bombP + 0.25 ? 'gold' : 'mouse');
               btns[idx].innerText = slots[idx] === 'bomb' ? '💣' : (slots[idx] === 'gold' ? '✨🐭' : '🐭');
             }
-            s15TimeoutId = setTimeout(spawn9, tLeft <= 10 ? 520 : 820);
+            const delay = Math.max(420, 920 - lv * 28 - (tLeft <= 10 ? 150 : 0));
+            s15TimeoutId = setTimeout(spawn9, delay);
           }
           spawn9();
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 9, title: '🔨 Hết Giờ Đập Chuột!', score, coins: Math.max(25, Math.floor(score / 3)), statKey: 'mood', statBoost: 10 });
+            if (tLeft <= 0) finishStage15({ stageNum: 9, level: lv, score, goal, coins: Math.max(25, Math.floor(score / 3)), statKey: 'mood', statBoost: 10 });
           }, 1000);
           return;
         }
 
-        // MÀN 10: BẮN BONG BÓNG XÀ PHÒNG
+        // MÀN 10: BẮN BONG BÓNG XÀ PHÒNG (15 LEVELS)
         if (num === 10) {
-          document.getElementById('hub-modal-title').innerText = '🫧 Màn 10: Bắn Bong Bóng Xà Phòng';
-          hintEl.innerText = 'Chạm bong bóng màu (+10đ) & bong bóng cá vàng (+50đ x5) • Tránh bong bóng gai (-15đ)!';
+          const goal = Math.round(60 + lv * 25);
+          const dur = lv <= 5 ? 30 : (lv <= 10 ? 28 : 25);
+          document.getElementById('hub-modal-title').innerText = `🫧 Bắn Bong Bóng — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Mục tiêu: ${goal}đ trong ${dur}s • Cá vàng +50đ, tránh 💥 gai (-15đ)!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 300;
           c.style.cssText = 'border-radius:14px; border:3px solid #7DD3FC; background:linear-gradient(#E0F2FE,#F0F9FF); max-width:100%; cursor:crosshair;';
           body.appendChild(c);
           const g = c.getContext('2d');
-          let score = 0, tLeft = 30, bubbles = [];
-          st1.innerText = '🏆 Điểm: 0'; st2.innerText = '🐠 Cá vàng x5!'; tmEl.innerText = '⏱️ 30s';
+          let score = 0, tLeft = dur, bubbles = [];
+          st1.innerText = `🏆 0 / ${goal}`; st2.innerText = '🐠 Cá vàng x5!'; tmEl.innerText = `⏱️ ${dur}s`;
           c.onpointerdown = (e) => {
             if (!s15Active) return;
             const r = c.getBoundingClientRect();
@@ -16516,7 +16789,7 @@
                 if (b.kind === 'spike') { score = Math.max(0, score - 15); sound.playBump(); }
                 else if (b.kind === 'gold') { score += 50; sound.playFanfare(); }
                 else { score += 10; sound.playBubble(); }
-                st1.innerText = `🏆 Điểm: ${score}`;
+                st1.innerText = `🏆 ${score} / ${goal}`;
                 break;
               }
             }
@@ -16524,16 +16797,17 @@
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 10, title: '🫧 Sạch Bóng Xà Phòng!', score, coins: Math.max(25, Math.floor(score / 4)), statKey: 'hygiene', statBoost: 10 });
+            if (tLeft <= 0) finishStage15({ stageNum: 10, level: lv, score, goal, coins: Math.max(25, Math.floor(score / 4)), statKey: 'hygiene', statBoost: 10 });
           }, 1000);
           let last = performance.now();
           function loop10(now) {
             if (!s15Active) return;
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
-            if (Math.random() < dt * 3.0) {
+            if (Math.random() < dt * (2.4 + lv * 0.16)) {
               const r = Math.random();
-              const kind = r < 0.2 ? 'spike' : (r < 0.35 ? 'gold' : 'normal');
-              bubbles.push({ x: 30 + Math.random() * 440, y: 315, vy: 55 + Math.random() * 65, rad: kind === 'gold' ? 20 : 23, kind, col: ['#F472B6', '#38BDF8', '#A78BFA', '#4ADE80'][Math.floor(Math.random() * 4)] });
+              const spikeP = lv <= 5 ? 0.12 : (lv <= 10 ? 0.22 : 0.30);
+              const kind = r < spikeP ? 'spike' : (r < spikeP + 0.18 ? 'gold' : 'normal');
+              bubbles.push({ x: 30 + Math.random() * 440, y: 315, vy: (50 + Math.random() * 55) * spdMult, rad: kind === 'gold' ? 20 : 23, kind, col: ['#F472B6', '#38BDF8', '#A78BFA', '#4ADE80'][Math.floor(Math.random() * 4)] });
             }
             g.clearRect(0, 0, 500, 300);
             for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -16554,20 +16828,23 @@
           return;
         }
 
-        // MÀN 11: PHẢN XẠ LASER
+        // MÀN 11: PHẢN XẠ LASER (15 LEVELS)
         if (num === 11) {
-          document.getElementById('hub-modal-title').innerText = '🔴 Màn 11: Phản Xạ Laser';
-          hintEl.innerText = 'Bấm trúng chấm Laser đỏ trước khi nó biến mất để giữ Combo trong 25 giây!';
+          const goal = Math.round(50 + lv * 22);
+          const dur = lv <= 5 ? 25 : (lv <= 10 ? 22 : 20);
+          document.getElementById('hub-modal-title').innerText = `🔴 Phản Xạ Laser — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Mục tiêu: ${goal}đ trong ${dur}s • Chấm Laser tắt nhanh dần theo màn!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 300;
           c.style.cssText = 'border-radius:14px; border:3px solid #FDA4AF; background:#1E1B4B; max-width:100%; cursor:crosshair;';
           body.appendChild(c);
           const g = c.getContext('2d');
-          let score = 0, combo = 0, maxCombo = 0, tLeft = 25;
-          let dot = { x: 250, y: 150, life: 1.4, maxLife: 1.4 };
-          st1.innerText = '🏆 Điểm: 0'; st2.innerText = '🔥 Combo: 0'; tmEl.innerText = '⏱️ 25s';
+          let score = 0, combo = 0, maxCombo = 0, tLeft = dur;
+          const baseLife = Math.max(0.55, 1.55 - lv * 0.06);
+          let dot = { x: 250, y: 150, life: baseLife, maxLife: baseLife };
+          st1.innerText = `🏆 0 / ${goal}`; st2.innerText = '🔥 Combo: 0'; tmEl.innerText = `⏱️ ${dur}s`;
           function spawnDot() {
-            const dur = Math.max(0.55, 1.35 - (25 - tLeft) * 0.03);
-            dot = { x: 36 + Math.random() * 428, y: 36 + Math.random() * 228, life: dur, maxLife: dur };
+            const durDot = Math.max(0.45, baseLife - (dur - tLeft) * 0.015);
+            dot = { x: 36 + Math.random() * 428, y: 36 + Math.random() * 228, life: durDot, maxLife: durDot };
           }
           c.onpointerdown = (e) => {
             if (!s15Active) return;
@@ -16577,7 +16854,7 @@
               combo++; maxCombo = Math.max(maxCombo, combo);
               score += 10 + combo * 2;
               sound.playCoin();
-              st1.innerText = `🏆 Điểm: ${score}`; st2.innerText = `🔥 Combo: ${combo}`;
+              st1.innerText = `🏆 ${score} / ${goal}`; st2.innerText = `🔥 Combo: ${combo}`;
               spawnDot();
             } else {
               combo = 0; st2.innerText = '🔥 Combo: 0'; sound.playBump();
@@ -16586,7 +16863,7 @@
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 11, title: '🔴 Phản Xạ Siêu Nhanh!', score, combo: maxCombo, coins: Math.max(25, Math.floor(score / 4)), statKey: 'mood', statBoost: 15 });
+            if (tLeft <= 0) finishStage15({ stageNum: 11, level: lv, score, goal, combo: maxCombo, coins: Math.max(25, Math.floor(score / 4)), statKey: 'mood', statBoost: 15 });
           }, 1000);
           let last = performance.now();
           function loop11(now) {
@@ -16604,10 +16881,11 @@
           return;
         }
 
-        // MÀN 12: NỐI ỐNG SỮA (3x3)
+        // MÀN 12: NỐI ỐNG SỮA (15 LEVELS)
         if (num === 12) {
-          document.getElementById('hub-modal-title').innerText = '🥛 Màn 12: Nối Ống Sữa 3x3';
-          hintEl.innerText = 'Chạm từng ô để xoay ống, nối nguồn Sữa 🥛 (trên-trái) về Bát Mèo 🥣 (dưới-phải)!';
+          const dur = Math.max(18, 48 - lv * 2);
+          document.getElementById('hub-modal-title').innerText = `🥛 Nối Ống Sữa — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Nối nguồn Sữa 🥛 về Bát Mèo 🥣 trong ${dur} giây!`;
           const wrap = document.createElement('div');
           wrap.style.cssText = 'display:flex; align-items:center; gap:10px;';
           wrap.innerHTML = '<div style="font-size:1.8rem;">🥛➡️</div>';
@@ -16622,9 +16900,9 @@
             [1,0,1,0], [1,0,1,0], [1,0,1,0],
             [0,1,1,0], [1,1,0,0], [0,1,0,1]
           ];
-          const rot = [1, 2, 1, 1, 1, 0, 2, 1, 1];
-          let tLeft = 40, moves = 0;
-          st1.innerText = '🔄 Xoay: 0'; st2.innerText = '🥛 Nối về 🥣'; tmEl.innerText = '⏱️ 40s';
+          const rot = basePipes.map((_, idx) => (idx + lv) % 4);
+          let tLeft = dur, moves = 0;
+          st1.innerText = '🔄 Xoay: 0'; st2.innerText = '🥛 Nối về 🥣'; tmEl.innerText = `⏱️ ${dur}s`;
           function getConn(idx) {
             const b = basePipes[idx], r = rot[idx] % 4;
             return [b[(4 - r) % 4], b[(5 - r) % 4], b[(6 - r) % 4], b[(7 - r) % 4]];
@@ -16660,7 +16938,7 @@
               sound.playPop(); drawPipeBtn(b, i);
               if (checkWin12()) {
                 const sc = Math.max(80, 180 - moves * 4 + tLeft * 2);
-                finishStage15({ stageNum: 12, title: '🥛 Sữa Đã Về Bát Mèo!', score: sc, coins: Math.max(35, Math.floor(sc / 3)), statKey: 'hunger', statBoost: 10 });
+                finishStage15({ stageNum: 12, level: lv, score: sc, goal: 80, forceWon: true, coins: Math.max(35, Math.floor(sc / 3)), statKey: 'hunger', statBoost: 10 });
               }
             };
             grid.appendChild(b);
@@ -16668,15 +16946,16 @@
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 12, title: '⏰ Hết Giờ Nối Ống!', score: 20, coins: 15 });
+            if (tLeft <= 0) finishStage15({ stageNum: 12, level: lv, score: 20, goal: 80, forceWon: false, coins: 10 });
           }, 1000);
           return;
         }
 
-        // MÀN 13: MÈO CHẠY VƯỢT RÀO
+        // MÀN 13: MÈO CHẠY VƯỢT RÀO (15 LEVELS)
         if (num === 13) {
-          document.getElementById('hub-modal-title').innerText = '🏃 Màn 13: Mèo Chạy Vượt Rào';
-          hintEl.innerText = 'Nhấn Space / Click / Chạm để nhảy qua cuộn len 🧶, hộp carton 📦 và ăn cá vàng 🐟!';
+          const goal = Math.round(90 + lv * 35);
+          document.getElementById('hub-modal-title').innerText = `🏃 Mèo Chạy Vượt Rào — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Đạt ${goal}m để qua màn! Space / Click / Chạm để nhảy qua 🧶 📦 và ăn 🐟!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 260;
           c.style.cssText = 'border-radius:14px; border:3px solid #FDBA74; background:linear-gradient(#FEF3C7,#FFF7ED); max-width:100%; cursor:pointer;';
           body.appendChild(c);
@@ -16686,16 +16965,16 @@
           c.onpointerdown = jump13;
           s15KeyHandler = (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump13(); } };
           window.addEventListener('keydown', s15KeyHandler);
-          st1.innerText = '🏃 Quãng đường: 0m'; st2.innerText = '🐟 Cá: 0'; tmEl.innerText = '🔥 Chạy!';
+          st1.innerText = `🏃 0 / ${goal}m`; st2.innerText = '🐟 Cá: 0'; tmEl.innerText = `Màn ${lv}`;
           let last = performance.now(), spawnT = 1.0;
           function loop13(now) {
             if (!s15Active) return;
             const dt = Math.min(0.04, (now - last) / 1000); last = now;
             vy += 980 * dt; catY = Math.min(205, catY + vy * dt);
             dist += dt * 18; spawnT -= dt;
-            const spd = 220 + Math.min(140, dist * 0.8);
+            const spd = (200 + lv * 10) + Math.min(130, dist * 0.6);
             if (spawnT <= 0) {
-              spawnT = 0.9 + Math.random() * 0.8;
+              spawnT = Math.max(0.55, (1.15 - lv * 0.025) + Math.random() * 0.55);
               const isFish = Math.random() < 0.32;
               obs.push({ x: 520, y: isFish ? 140 : 206, icon: isFish ? '🐟' : (Math.random() < 0.5 ? '🧶' : '📦'), isFish });
             }
@@ -16708,33 +16987,40 @@
               const o = obs[i]; o.x -= spd * dt;
               g.fillText(o.icon, o.x, o.y);
               if (Math.abs(o.x - 80) < 24 && Math.abs(o.y - catY) < 24) {
-                if (o.isFish) { obs.splice(i, 1); bonus += 15; sound.playCoin(); st2.innerText = `🐟 Điểm cá: ${bonus}`; }
+                if (o.isFish) { obs.splice(i, 1); bonus += 15; sound.playCoin(); st2.innerText = `🐟 Cá: ${bonus}`; }
                 else {
                   sound.playBump();
                   const total = Math.floor(dist) + bonus;
-                  finishStage15({ stageNum: 13, title: '🏃 Tổng Kết Chạy Vượt Rào!', score: total, coins: Math.max(20, Math.floor(total / 4)) });
+                  finishStage15({ stageNum: 13, level: lv, score: total, goal, forceWon: total >= goal, coins: Math.max(15, Math.floor(total / 4)) });
                   return;
                 }
               } else if (o.x < -30) obs.splice(i, 1);
             }
-            st1.innerText = `🏃 Quãng đường: ${Math.floor(dist)}m`;
+            const curTotal = Math.floor(dist) + bonus;
+            st1.innerText = `🏃 ${curTotal} / ${goal}m`;
+            if (curTotal >= goal) {
+              finishStage15({ stageNum: 13, level: lv, score: curTotal, goal, forceWon: true, coins: Math.max(30, Math.floor(curTotal / 4)) });
+              return;
+            }
             s15RafId = requestAnimationFrame(loop13);
           }
           s15RafId = requestAnimationFrame(loop13);
           return;
         }
 
-        // MÀN 14: TÌM MÈO KHÁC BIỆT (4x4 / 5x5)
+        // MÀN 14: TÌM MÈO KHÁC BIỆT (15 LEVELS)
         if (num === 14) {
-          document.getElementById('hub-modal-title').innerText = '🙀 Màn 14: Tìm Mèo Khác Biệt';
-          hintEl.innerText = 'Tìm đúng 1 bé mèo có biểu cảm khác biệt trong lưới trước khi hết 45 giây!';
+          const goal = Math.round(40 + lv * 20);
+          const dur = Math.max(22, 48 - lv * 1.5);
+          document.getElementById('hub-modal-title').innerText = `🙀 Tìm Mèo Khác Biệt — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Đạt ${goal}đ trong ${Math.round(dur)} giây!`;
           const grid = document.createElement('div');
           body.appendChild(grid);
-          let round = 1, score = 0, tLeft = 45;
+          let round = 1, score = 0, tLeft = Math.round(dur);
           const pairs = [['😺', '😸'], ['😸', '😹'], ['😻', '😽'], ['🐱', '🦁'], ['😼', '😾']];
-          st1.innerText = '🏆 Điểm: 0'; st2.innerText = '🔎 Vòng: 1'; tmEl.innerText = '⏱️ 45s';
+          st1.innerText = `🏆 0 / ${goal}`; st2.innerText = '🔎 Vòng: 1'; tmEl.innerText = `⏱️ ${tLeft}s`;
           function build14() {
-            const size = round >= 3 ? 5 : 4;
+            const size = (lv >= 6 || round >= 3) ? 5 : 4;
             grid.style.cssText = `display:grid; grid-template-columns:repeat(${size},1fr); gap:6px; width:${size * 54}px; background:#FAF5FF; padding:10px; border-radius:16px; border:2px solid #D8B4FE;`;
             grid.innerHTML = '';
             const [norm, diff] = pairs[Math.floor(Math.random() * pairs.length)];
@@ -16747,7 +17033,7 @@
                 if (!s15Active) return;
                 if (i === target) {
                   score += 20 + round * 10; round++; sound.playCoin();
-                  st1.innerText = `🏆 Điểm: ${score}`; st2.innerText = `🔎 Vòng: ${round}`;
+                  st1.innerText = `🏆 ${score} / ${goal}`; st2.innerText = `🔎 Vòng: ${round}`;
                   build14();
                 } else {
                   tLeft = Math.max(1, tLeft - 3); sound.playBump();
@@ -16761,22 +17047,24 @@
           s15IntervalId = setInterval(() => {
             if (!s15Active) return;
             tLeft--; tmEl.innerText = `⏱️ ${tLeft}s`;
-            if (tLeft <= 0) finishStage15({ stageNum: 14, title: '🙀 Tinh Mắt Tìm Mèo!', score, combo: round - 1, coins: Math.max(25, Math.floor(score / 4)) });
+            if (tLeft <= 0) finishStage15({ stageNum: 14, level: lv, score, goal, combo: round - 1, coins: Math.max(25, Math.floor(score / 4)) });
           }, 1000);
           return;
         }
 
-        // MÀN 15: XẾP BÁNH CÁ TAIYAKI
+        // MÀN 15: XẾP BÁNH CÁ TAIYAKI (15 LEVELS)
         if (num === 15) {
-          document.getElementById('hub-modal-title').innerText = '🥞 Màn 15: Xếp Bánh Cá Taiyaki';
-          hintEl.innerText = 'Click hoặc nhấn Space đúng nhịp để thả bánh cá Taiyaki chồng thẳng lên nhau!';
+          const goal = Math.min(18, 4 + lv);
+          document.getElementById('hub-modal-title').innerText = `🥞 Xếp Bánh Cá Taiyaki — Màn ${lv}/15 (${tierLabel})`;
+          hintEl.innerText = `Xếp thẳng ${goal} tầng bánh cá Taiyaki để qua màn!`;
           const c = document.createElement('canvas'); c.width = 500; c.height = 320;
           c.style.cssText = 'border-radius:14px; border:3px solid #FCD34D; background:linear-gradient(#FFFBEB,#FEF3C7); max-width:100%; cursor:pointer;';
           body.appendChild(c);
           const g = c.getContext('2d');
-          const stack = [{ x: 170, w: 160, y: 292 }];
-          let cur = { x: 40, w: 160, dir: 1, spd: 190 }, score = 0;
-          st1.innerText = '🥞 Tầng: 0'; st2.innerText = '🏆 Mốc thưởng: 10 tầng'; tmEl.innerText = '🎯 Nhịp chuẩn!';
+          const startW = Math.max(100, 175 - lv * 4);
+          const stack = [{ x: (500 - startW) / 2, w: startW, y: 292 }];
+          let cur = { x: 40, w: startW, dir: 1, spd: 165 + lv * 14 }, score = 0;
+          st1.innerText = `🥞 0 / ${goal} tầng`; st2.innerText = `🎯 Mục tiêu: ${goal}`; tmEl.innerText = `Màn ${lv}`;
           function drop15() {
             if (!s15Active) return;
             const top = stack[stack.length - 1];
@@ -16784,15 +17072,19 @@
             const overlap = right - left;
             if (overlap <= 8) {
               sound.playBump();
-              finishStage15({ stageNum: 15, title: '🥞 Tháp Bánh Cá Taiyaki!', score, combo: stack.length - 1, coins: Math.max(30, score * 8), hearts: stack.length >= 11 ? 20 : 8 });
+              finishStage15({ stageNum: 15, level: lv, score, goal, combo: stack.length - 1, forceWon: score >= goal, coins: Math.max(20, score * 6) });
               return;
             }
             const nextY = top.y - 22;
             stack.push({ x: left, w: overlap, y: nextY });
             score++; sound.playCoin();
-            st1.innerText = `🥞 Tầng: ${score}`;
+            st1.innerText = `🥞 ${score} / ${goal} tầng`;
+            if (score >= goal) {
+              finishStage15({ stageNum: 15, level: lv, score, goal, combo: score, forceWon: true, coins: Math.max(35, score * 8), hearts: lv >= 11 ? 12 : 6 });
+              return;
+            }
             if (stack.length > 10) stack.forEach(b => b.y += 22);
-            cur = { x: 20, w: overlap, dir: 1, spd: Math.min(360, 190 + score * 12) };
+            cur = { x: 20, w: overlap, dir: 1, spd: Math.min(400, 165 + lv * 14 + score * 10) };
           }
           c.onpointerdown = drop15;
           s15KeyHandler = (e) => { if (e.code === 'Space') { e.preventDefault(); drop15(); } };
