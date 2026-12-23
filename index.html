@@ -2081,6 +2081,7 @@
       <button class="action-btn" id="btn-open-inventory" onclick="openInventoryModal()" title="Mở Tủ đồ ăn & Kiểm tra số lượng">
         <span class="btn-emoji">🎒</span>
         <span>Tủ đồ</span>
+        <span class="badge-count" id="inventory-badge">0</span>
       </button>
 
       <button class="action-btn" id="btn-open-shop">
@@ -11425,44 +11426,57 @@
       state.owner.facing = cat.x >= state.owner.x ? 1 : -1;
 
       if (actionId === 'feed') {
-        if (cat.hunger > 85) {
-          cat.shakeTimer = 0.8;
-          sound.playMeow(1.1, 'idle');
-          spawnToast(`😺 Bé ${cat.name} đã no căng bụng rồi (${Math.round(cat.hunger)}%), bé lắc đầu từ chối ăn no no!`);
-          spawnParticles(cat.x, cat.y - 20, 'crumb', 2);
-          return;
-        }
-
-        let usedFood = null;
-        for (const [fId, qty] of Object.entries(state.foodInventory)) {
-          if (qty > 0) {
-            usedFood = fId;
-            state.foodInventory[fId]--;
-            break;
+        try {
+          if (cat.hunger > 85) {
+            cat.shakeTimer = 0.8;
+            sound.playMeow(1.1, 'idle');
+            spawnToast(`😺 Bé ${cat.name} đã no căng bụng rồi (${Math.round(cat.hunger)}%), bé lắc đầu từ chối ăn no no!`);
+            spawnParticles(cat.x, cat.y - 20, 'crumb', 2);
+            return;
           }
+
+          let usedFood = null;
+          for (const [fId, qty] of Object.entries(state.foodInventory || {})) {
+            if (qty > 0) {
+              usedFood = fId;
+              state.foodInventory[fId] = Math.max(0, qty - 1);
+              break;
+            }
+          }
+
+          if (!usedFood) {
+            sound.playBump();
+            openModal('modal-empty-food');
+            return;
+          }
+
+          const pfKey = getPlayerFoodKey(usedFood);
+          if (window.playerFood && window.playerFood[pfKey] && window.playerFood[pfKey].count > 0) {
+            window.playerFood[pfKey].count = Math.max(0, window.playerFood[pfKey].count - 1);
+          }
+
+          const foodItem = FOOD_TYPES[usedFood] || FOOD_TYPES.kibble;
+          cat.hunger = Math.min(100, cat.hunger + foodItem.hunger);
+          cat.mood = Math.min(100, cat.mood + 15);
+          cat.exp += foodItem.exp || 15;
+          state.foodBowlAmount = 100;
+
+          sound.playChomp();
+          sound.playMeow((cat.ageDays || 1) < 15 ? 1.3 : 1.1, 'happy');
+          spawnParticles(cat.x, cat.y - 20, 'crumb', 8);
+          spawnParticles(cat.x, cat.y - 25, 'heart', 4);
+          spawnToast(`🐟 ${cat.name} thưởng thức ${foodItem.name} ngon lành! (Còn x${state.foodInventory[usedFood]})`);
+
+          state.addHearts(4);
+          state.updateQuest('feed_3', 1);
+          window.saveGame();
+          updateHudUI();
+          updateCurrenciesUI();
+          updateInventoryBadge();
+          if (document.getElementById('inventoryModal')?.classList.contains('open')) renderInventoryModal();
+        } catch (err) {
+          console.error('radial feed error:', err);
         }
-
-        if (!usedFood) {
-          spawnToast('⚠️ Hết đồ ăn trong túi rồi! Mở Cửa Hàng mua thêm nhé.', '🛒');
-          openModal('modal-shop');
-          switchShopTab('shop-foods');
-          return;
-        }
-
-        const foodItem = FOOD_TYPES[usedFood] || FOOD_TYPES.kibble;
-        cat.hunger = Math.min(100, cat.hunger + foodItem.hunger);
-        cat.mood = Math.min(100, cat.mood + 15);
-        cat.exp += foodItem.exp || 15;
-        state.foodBowlAmount = 100;
-
-        sound.playChomp();
-        sound.playMeow((cat.ageDays || 1) < 15 ? 1.3 : 1.1, 'happy');
-        spawnParticles(cat.x, cat.y - 20, 'crumb', 8);
-        spawnParticles(cat.x, cat.y - 25, 'heart', 4);
-        spawnToast(`🐟 ${cat.name} thưởng thức ${foodItem.name} ngon lành! (+${foodItem.hunger} No, +15 Vui)`);
-
-        state.addHearts(4);
-        state.updateQuest('feed_3', 1);
         markDailyCare(cat, 'feed');
         checkCatEvolution(cat);
         syncActionToPython('feed', cat, usedFood);
@@ -12528,33 +12542,8 @@
             selCat.animState = 'walk';
             selCat.targetX = 165;
             selCat.mood = Math.min(100, (selCat.mood || 80) + 12);
-            spawnToast(`🌸 Xích đu đung đưa lãng mạn! ${selCat.name} chạy lại chơi cùng!`);
           }
           return;
-        }
-
-        // 2. Click Cầu trượt tai mèo (Slide: x: 320..520, y: 340..530)
-        if (clickX >= 320 && clickX <= 520 && clickY >= 340 && clickY <= 530) {
-          sound.playFanfare();
-          if (selCat) {
-            selCat.x = 490;
-            selCat.y = 510;
-            selCat.animState = 'jump';
-            selCat.jumpProgress = 0;
-            selCat.mood = Math.min(100, (selCat.mood || 80) + 15);
-            spawnParticles(490, 500, 'sparkle', 8);
-            spawnToast(`🛝 ${selCat.name} trượt vèo xuống cầu trượt tai mèo cực thích!`);
-          }
-          if (anotherCat && anotherCat.uid !== state.radialMenu.catUid) {
-            state.radialMenu.catUid = anotherCat.uid;
-            state.radialMenu.animProgress = 0;
-            state.selectedCatId = anotherCat.uid;
-            updateCatSwitcherUI();
-            sound.playCoin();
-            return;
-          } else {
-            state.radialMenu.active = false;
-          }
         }
       }
 
@@ -12757,8 +12746,10 @@
         state.addHearts(8);
         updateHudUI();
         updateCurrenciesUI();
+        updateInventoryBadge();
+        if (document.getElementById('inventoryModal')?.classList.contains('open')) renderInventoryModal();
         spawnToast(`🍗 Đã cho ${curCat.name} ăn ${chosenFood.name}! (Còn x${state.foodInventory[chosenFood.id]})`);
-        state.save();
+        window.saveGame();
       } catch (err) {
         console.error('btn-act-feed error:', err);
       }
@@ -12982,12 +12973,27 @@
       } catch (err) { console.error('saveGame error:', err); }
     };
 
+    function updateInventoryBadge() {
+      try {
+        const badge = document.getElementById('inventory-badge');
+        if (!badge || typeof state === 'undefined' || !state || !state.foodInventory) return;
+        const total = Object.values(state.foodInventory).reduce((sum, v) => sum + Math.max(0, Number(v) || 0), 0);
+        badge.innerText = total;
+        badge.style.display = 'block';
+        badge.style.background = total > 0 ? '#10B981' : '#EF4444';
+      } catch (err) {
+        console.error('updateInventoryBadge error:', err);
+      }
+    }
+    window.updateInventoryBadge = updateInventoryBadge;
+
     function renderInventoryModal() {
       try {
         const coinsEl = document.getElementById('inv-coins-display');
         const heartsEl = document.getElementById('inv-hearts-display');
         if (coinsEl) coinsEl.innerText = Math.floor(state.coins || 0);
         if (heartsEl) heartsEl.innerText = Math.floor(state.hearts || 0);
+        updateInventoryBadge();
 
         const grid = document.getElementById('inventory-grid');
         if (!grid) return;
@@ -13036,6 +13042,11 @@
         const food = FOOD_ITEMS.find(f => f.id === foodId);
         const qty = Number((state.foodInventory && state.foodInventory[foodId]) || 0);
         if (!food || qty <= 0) {
+          sound.playBump();
+          const itemName = food ? food.name : 'món này';
+          const msgEl = document.querySelector('#modal-empty-food p');
+          if (msgEl) msgEl.innerText = `Đã hết ${itemName} (0)! Hãy vào Cửa hàng mua thêm.`;
+          openModal('modal-empty-food');
           renderInventoryModal();
           return;
         }
@@ -13046,10 +13057,10 @@
           spawnToast(`😺 Bé ${curCat.name} đã no căng bụng rồi (${Math.round(curCat.hunger)}%)!`);
           return;
         }
-        state.foodInventory[foodId] = qty - 1;
+        state.foodInventory[foodId] = Math.max(0, qty - 1);
         const pfKey = getPlayerFoodKey(foodId);
         if (window.playerFood && window.playerFood[pfKey] && window.playerFood[pfKey].count > 0) {
-          window.playerFood[pfKey].count--;
+          window.playerFood[pfKey].count = Math.max(0, window.playerFood[pfKey].count - 1);
         }
         curCat.state = 'EAT';
         curCat.stateTimer = 4.5;
@@ -13064,6 +13075,7 @@
         updateCurrenciesUI();
         window.saveGame();
         renderInventoryModal();
+        updateInventoryBadge();
         spawnToast(`🍗 Đã cho ${curCat.name} ăn ${food.name}! (Còn x${state.foodInventory[foodId]})`);
       } catch (err) {
         console.error('feedCatFromInventory error:', err);
@@ -13149,6 +13161,7 @@
 
         sound.playCoin();
         updateCurrenciesUI();
+        updateInventoryBadge();
         renderShop();
         if (document.getElementById('inventoryModal')?.classList.contains('open')) renderInventoryModal();
         window.saveGame();
@@ -13172,6 +13185,7 @@
         state.furnitureUnlocked[furnId] = true;
         sound.playCoin();
         updateCurrenciesUI();
+        updateInventoryBadge();
         renderShop();
         window.saveGame();
         syncBuyToPython('furniture', furnId, furn.price, 0);
@@ -13247,6 +13261,7 @@
         state.fashionUnlocked[fashionId] = true;
         sound.playCoin();
         updateCurrenciesUI();
+        updateInventoryBadge();
         renderShop();
         window.saveGame();
         spawnToast(`🎀 Đã mở khóa phụ kiện thời trang: ${item.name}!`);
@@ -17642,6 +17657,7 @@
     if (typeof resizeCanvas === 'function') resizeCanvas();
     updateAmbienceUI();
     updateCurrenciesUI();
+    updateInventoryBadge();
     updateCatSwitcherUI();
     updateHudUI();
     updateQuestBadgeUI();
