@@ -2676,6 +2676,36 @@
   -->
   <script>
     /* ==========================================================================
+       0. GLOBAL SAFE ERROR WRAPPER (HIỆN THÔNG BÁO LỖI GÓC DƯỚI PHẢI)
+       ========================================================================== */
+    (function () {
+      function showSafeErrorBadge(msg, line) {
+        try {
+          let box = document.getElementById('safe-error-badge');
+          if (!box && document.body) {
+            box = document.createElement('div');
+            box.id = 'safe-error-badge';
+            box.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:99999;max-width:340px;background:rgba(255,241,242,0.96);border:2px solid #F43F5E;border-radius:12px;padding:8px 12px;font-family:Nunito,sans-serif;font-size:12px;font-weight:800;color:#9F1239;box-shadow:0 8px 24px rgba(159,18,57,0.22);display:flex;align-items:flex-start;gap:8px;';
+            document.body.appendChild(box);
+          }
+          if (box) {
+            box.innerHTML = `<span style="flex:1;">⚠️ Lỗi JS${line ? ' (Dòng ' + line + ')' : ''}: ${String(msg).slice(0, 140)}</span><button onclick="this.parentElement.remove()" style="border:none;background:none;color:#9F1239;font-weight:900;cursor:pointer;">✖</button>`;
+          }
+        } catch (e) {}
+      }
+      window.onerror = function (message, source, lineno, colno, error) {
+        console.error('[SAFE ERROR]', message, 'line:', lineno, error);
+        showSafeErrorBadge(message, lineno);
+        return false;
+      };
+      window.addEventListener('unhandledrejection', function (event) {
+        const reason = event && event.reason ? (event.reason.message || String(event.reason)) : 'Promise rejected';
+        console.error('[SAFE PROMISE ERROR]', reason);
+        showSafeErrorBadge(reason, '');
+      });
+    })();
+
+    /* ==========================================================================
        1. WEB AUDIO API SYNTHESIZER (100% PROCEDURAL SFX & FANFARE)
        ========================================================================== */
     class SoundEngine {
@@ -3827,6 +3857,7 @@
 
         this.foodInventory = { kibble: 5, pate: 3, growth_milk: 2, catnip_treat: 2, salmon: 1 };
         this.furnitureUnlocked = { cloud_bed: true, strawberry_bed: true, cat_tree: true, swan_fountain: true, yarn_basket: true, cardboard_box: true };
+        this.furniture = this.furnitureUnlocked;
         this.fashionUnlocked = { bell_collar: true };
         this.unlockedPaintings = ['doraemon'];
         this.currentPainting = 'doraemon';
@@ -3912,7 +3943,9 @@
             if (data.cats && data.cats.length > 0) this.cats = data.cats;
             if (data.foodInventory) this.foodInventory = data.foodInventory;
             if (data.furnitureUnlocked) this.furnitureUnlocked = data.furnitureUnlocked;
+            if (!this.furnitureUnlocked) this.furnitureUnlocked = {};
             if (this.furnitureUnlocked.cardboard_box === undefined) this.furnitureUnlocked.cardboard_box = true;
+            this.furniture = this.furnitureUnlocked;
             if (data.fashionUnlocked) this.fashionUnlocked = data.fashionUnlocked;
             this.unlockedPaintings = (data.unlockedPaintings && data.unlockedPaintings.length > 0) ? data.unlockedPaintings : ['doraemon'];
             if (data.currentPainting) this.currentPainting = data.currentPainting;
@@ -4847,6 +4880,7 @@
         if (roomName === 'living_room') roomName = 'living';
         console.log('[Room] switchRoom ->', roomName);
         window.isVisiting = false;
+        window.isBathing = false;
         if (window.visitState && window.visitState.active) {
           window.visitState.savedRoom = roomName;
           if (typeof window.exitVisitMode === 'function') window.exitVisitMode();
@@ -4957,6 +4991,7 @@
       if (currentIdx === -1) currentIdx = 0;
       const newIdx = (currentIdx + dir + ROOM_ORDER.length) % ROOM_ORDER.length;
       window.isVisiting = false;
+      window.isBathing = false;
       window.bgDirty = true;
       if (typeof state !== 'undefined' && state) {
         state.showerActive = false;
@@ -7691,7 +7726,13 @@
 
     function drawLivingRoom(time) {
       time = (typeof time === 'number') ? time : (performance.now() / 1000);
-      drawSafeBgCanvas('living');
+      try {
+        drawSafeBgCanvas('living');
+      } catch (err) {
+        console.error('drawLivingRoom error:', err);
+        ctx.fillStyle = '#fff5f7';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      }
 
       const winX = 280, winY = 60, winW = 240, winH = 290;
       drawWindowRainOverlay(winX, winY, winW, winH, 90);
@@ -8075,7 +8116,13 @@
 
     function drawBedroom(time) {
       time = (typeof time === 'number') ? time : (performance.now() / 1000);
-      drawSafeBgCanvas('bedroom');
+      try {
+        drawSafeBgCanvas('bedroom');
+      } catch (err) {
+        console.error('drawBedroom error:', err);
+        ctx.fillStyle = '#fff5f7';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      }
 
       const winX = 260, winY = 55, winW = 230, winH = 290;
       ctx.save();
@@ -8375,7 +8422,13 @@
 
     function drawBathroom(time) {
       time = (typeof time === 'number') ? time : (performance.now() / 1000);
-      drawSafeBgCanvas('bathroom');
+      try {
+        drawSafeBgCanvas('bathroom');
+      } catch (err) {
+        console.error('drawBathroom error:', err);
+        ctx.fillStyle = '#fff5f7';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      }
 
       const btX = 640, btY = 460;
       const btW = 390;
@@ -8735,7 +8788,13 @@
 
     function drawGarden(time) {
       time = (typeof time === 'number') ? time : (performance.now() / 1000);
-      drawSafeBgCanvas('garden');
+      try {
+        drawSafeBgCanvas('garden');
+      } catch (err) {
+        console.error('drawGarden error:', err);
+        ctx.fillStyle = '#fff5f7';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      }
 
       const gp = window.gardenPlayground;
       const gc = window.gardenCreatures;
@@ -12232,9 +12291,12 @@
 
         // Click Cardboard Box in corner of Living Room -> Toggle open/closed!
         if (clickX >= 325 && clickX <= 445 && clickY >= 520 && clickY <= 590) {
-          state.furniture.cardboard_box = !state.furniture.cardboard_box;
-          if (!state.furniture.cardboard_box) {
-            const catArr = (Array.isArray(window.cats) && window.cats.length > 0) ? window.cats : (state.cats || []);
+          if (state && !state.furniture) state.furniture = state.furnitureUnlocked || {};
+          const isOpen = !!(state?.furniture?.cardboard_box ?? state?.furnitureUnlocked?.cardboard_box);
+          if (state?.furniture) state.furniture.cardboard_box = !isOpen;
+          if (state?.furnitureUnlocked) state.furnitureUnlocked.cardboard_box = !isOpen;
+          if (isOpen) {
+            const catArr = (Array.isArray(window.cats) && window.cats.length > 0) ? window.cats : (state?.cats || []);
             catArr.forEach(c => {
               if (c.state === 'IN_BOX') {
                 c.state = 'IDLE';
@@ -12245,12 +12307,12 @@
             });
           }
           invalidateBgCache();
-        if (typeof renderFrame === 'function') {
-          try { renderFrame(performance.now() / 1000); } catch (e) {}
-        }
-          state.save();
+          if (typeof renderFrame === 'function') {
+            try { renderFrame(performance.now() / 1000); } catch (e) {}
+          }
+          state?.save?.();
           sound.playPop();
-          spawnToast(state.furniture.cardboard_box ? '📦 Đã mở hộp carton trống ở góc phòng khách!' : '📦 Đã cất hộp carton!');
+          spawnToast(!isOpen ? '📦 Đã mở hộp carton trống ở góc phòng khách!' : '📦 Đã cất hộp carton!');
           return;
         }
 
@@ -12640,28 +12702,30 @@
         if (anyHover) return;
       }
 
-      // Hover cursors per room
-      if (state.currentRoom === 'living' || state.currentRoom === 'living_room') {
-        const pX = 670, pY = 175;
-        const tvX = 875, tvY = 195;
-              if (!bCat.groomSoundCooldown || bCat.groomSoundCooldown <= 0) {
-                bCat.groomSoundCooldown = 0.24;
-                if (typeof sound !== 'undefined' && sound.playScratch) sound.playScratch();
-                spawnParticles(bCat.x + (Math.random() - 0.5) * 28, bCat.y - 12, 'fur_tuft', 1, '', '#FDE68A');
-                spawnParticles(bCat.x + (Math.random() - 0.5) * 24, bCat.y - 18, 'sparkle', 1);
-              }
-              if (bCat.groomProgress >= 120) {
-                bCat.groomProgress = 0;
-                bCat.hygiene = Math.min(100, (bCat.hygiene !== undefined ? bCat.hygiene : 80) + 10);
-                bCat.mood = Math.min(100, (bCat.mood || 80) + 10);
-                state.addHearts(10);
-                sound.playCoin();
-                spawnParticles(bCat.x, bCat.y - 25, 'sparkle', 6);
-                spawnParticles(bCat.x, bCat.y - 22, 'heart', 3);
-                spawnToast(`🪮 Lông bé ${bCat.name} đã mượt mà bóng lộn! (+10 Sạch sẽ, +10 Tim)`);
-              }
-              break;
+      // Grooming brush drag on cat
+      if (state.activeTool === 'groom_brush' && state.isBrushing) {
+        const bCats = (Array.isArray(window.cats) && window.cats.length > 0) ? window.cats : (state.cats || []);
+        for (let i = 0; i < bCats.length; i++) {
+          const bCat = bCats[i];
+          if (Math.hypot(mx - bCat.x, my - (bCat.y - 10)) <= 48) {
+            bCat.groomProgress = (bCat.groomProgress || 0) + 12;
+            if (!bCat.groomSoundCooldown || bCat.groomSoundCooldown <= 0) {
+              bCat.groomSoundCooldown = 0.24;
+              if (typeof sound !== 'undefined' && sound.playScratch) sound.playScratch();
+              spawnParticles(bCat.x + (Math.random() - 0.5) * 28, bCat.y - 12, 'fur_tuft', 1, '', '#FDE68A');
+              spawnParticles(bCat.x + (Math.random() - 0.5) * 24, bCat.y - 18, 'sparkle', 1);
             }
+            if (bCat.groomProgress >= 120) {
+              bCat.groomProgress = 0;
+              bCat.hygiene = Math.min(100, (bCat.hygiene !== undefined ? bCat.hygiene : 80) + 10);
+              bCat.mood = Math.min(100, (bCat.mood || 80) + 10);
+              state.addHearts(10);
+              sound.playCoin();
+              spawnParticles(bCat.x, bCat.y - 25, 'sparkle', 6);
+              spawnParticles(bCat.x, bCat.y - 22, 'heart', 3);
+              spawnToast(`🪮 Lông bé ${bCat.name} đã mượt mà bóng lộn! (+10 Sạch sẽ, +10 Tim)`);
+            }
+            break;
           }
         }
       }
@@ -12900,7 +12964,14 @@
       });
     }
     window.renderShop = renderShop;
-    window.renderShopTab = (tab) => { renderShop(); switchShopTab(tab && tab.startsWith('shop-') ? tab : ('shop-' + (tab || 'cats'))); };
+    window.renderShopTab = (tab) => {
+      try {
+        renderShop();
+        switchShopTab(tab && tab.startsWith('shop-') ? tab : ('shop-' + (tab || 'cats')));
+      } catch (err) {
+        console.error('renderShopTab error:', err);
+      }
+    };
     window.renderShopItems = window.renderShopTab;
 
     window.adoptCat = function (breedId) {
@@ -13770,10 +13841,9 @@
     window.visitFriend = window.enterVisitMode;
 
     // MODAL OPENERS
-    window.openShop = function (defaultTab = 'shop-cats') {
+    window.openShop = function (defaultTab = 'cats') {
       console.log('[UI] openShop', defaultTab);
-      if (typeof renderShop === 'function') renderShop();
-      if (typeof switchShopTab === 'function') switchShopTab(defaultTab);
+      if (typeof window.renderShopTab === 'function') window.renderShopTab(defaultTab);
       openModal('modal-shop');
     };
     window.openMiniGame = function () {
