@@ -765,6 +765,11 @@ def serve_juice_features_js():
     return FileResponse(os.path.join(BASE_DIR, "juice_features.js"), media_type="application/javascript")
 
 
+@app.get("/ui_compact.js")
+def serve_ui_compact_js():
+    return FileResponse(os.path.join(BASE_DIR, "ui_compact.js"), media_type="application/javascript")
+
+
 @app.get("/arcade_extra.js")
 def serve_arcade_extra_js():
     return FileResponse(os.path.join(BASE_DIR, "arcade_extra.js"), media_type="application/javascript")
