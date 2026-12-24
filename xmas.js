@@ -4,57 +4,27 @@
 
     const CLAIM_KEY = 'mlc_xmas_claimed';
     const SNOW_KEY = 'mlc_xmas_snow';
-    const TREE_KEY = 'mlc_xmas_tree';
+    const DECOR_KEY = 'mlc_xmas_tree';
+    const OUTFIT_KEY = 'mlc_xmas_outfit';
+
+    const V_W = 1280;
+    const V_H = 700;
 
     const style = document.createElement('style');
     style.id = 'xmas-styles';
     style.textContent = `
-      #xmas-snow-canvas {
+      #xmas-snow-canvas, #xmas-room-canvas {
         position: fixed;
+        pointer-events: none;
+      }
+      #xmas-snow-canvas {
         inset: 0;
         width: 100vw;
         height: 100vh;
-        pointer-events: none;
         z-index: 5;
       }
-      #xmas-decor-wrap {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
+      #xmas-room-canvas {
         z-index: 6;
-      }
-      #xmas-lights-bar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        display: flex;
-        justify-content: space-around;
-        padding: 2px 12px;
-        pointer-events: none;
-      }
-      .xmas-bulb {
-        width: 10px;
-        height: 14px;
-        border-radius: 50% 50% 60% 60%;
-        pointer-events: none;
-        animation: xmas-blink 1.4s infinite alternate;
-      }
-      .xmas-bulb:nth-child(3n+1) { background: #EF4444; box-shadow: 0 0 8px #EF4444; animation-delay: 0s; }
-      .xmas-bulb:nth-child(3n+2) { background: #FACC15; box-shadow: 0 0 8px #FACC15; animation-delay: 0.45s; }
-      .xmas-bulb:nth-child(3n)   { background: #22C55E; box-shadow: 0 0 8px #22C55E; animation-delay: 0.9s; }
-      @keyframes xmas-blink {
-        0% { opacity: 0.45; transform: scale(0.92); }
-        100% { opacity: 1; transform: scale(1.08); }
-      }
-      #xmas-corner-tree {
-        position: fixed;
-        left: 14px;
-        bottom: 90px;
-        font-size: 40px;
-        line-height: 1;
-        pointer-events: none;
-        filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.18));
       }
       #xmas-noel-btn {
         position: fixed;
@@ -93,7 +63,7 @@
         border: 3px solid #FFFFFF;
         border-radius: 24px;
         padding: 22px 24px;
-        width: 350px;
+        width: 355px;
         max-width: 92vw;
         text-align: center;
         box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
@@ -114,28 +84,52 @@
     `;
     document.head.appendChild(style);
 
-    // 1. Canvas Snow Overlay (40 snowflakes, pointer-events: none, z-index: 5)
+    // 1. Snow Canvas Overlay (pointer-events: none)
     const snowCanvas = document.createElement('canvas');
     snowCanvas.id = 'xmas-snow-canvas';
     document.body.appendChild(snowCanvas);
     const sCtx = snowCanvas.getContext('2d');
 
-    let snowEnabled = localStorage.getItem(SNOW_KEY) !== '0';
-    let treeEnabled = localStorage.getItem(TREE_KEY) !== '0';
-    let snowRafId = null;
+    // 2. Room Decor & Character Outfit Canvas Overlay (pointer-events: none)
+    const roomCanvas = document.createElement('canvas');
+    roomCanvas.id = 'xmas-room-canvas';
+    document.body.appendChild(roomCanvas);
+    const rCtx = roomCanvas.getContext('2d');
 
-    const FLAKE_COUNT = 40;
+    let snowEnabled = localStorage.getItem(SNOW_KEY) !== '0';
+    let decorEnabled = localStorage.getItem(DECOR_KEY) !== '0';
+    let outfitEnabled = localStorage.getItem(OUTFIT_KEY) !== '0';
+    let animRafId = null;
+
+    const MAX_FLAKES = 72;
     const flakes = [];
-    function resizeSnow() {
+
+    function resizeCanvases() {
       try {
         snowCanvas.width = window.innerWidth || 1280;
         snowCanvas.height = window.innerHeight || 720;
+
+        const gameCanvas = document.getElementById('game-canvas');
+        if (gameCanvas) {
+          const rect = gameCanvas.getBoundingClientRect();
+          roomCanvas.style.left = rect.left + 'px';
+          roomCanvas.style.top = rect.top + 'px';
+          roomCanvas.style.width = rect.width + 'px';
+          roomCanvas.style.height = rect.height + 'px';
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const rw = Math.max(1, Math.round(rect.width * dpr));
+          const rh = Math.max(1, Math.round(rect.height * dpr));
+          if (roomCanvas.width !== rw || roomCanvas.height !== rh) {
+            roomCanvas.width = rw;
+            roomCanvas.height = rh;
+          }
+        }
       } catch (e) { console.error(e); }
     }
-    resizeSnow();
-    window.addEventListener('resize', resizeSnow);
+    resizeCanvases();
+    window.addEventListener('resize', resizeCanvases);
 
-    for (let i = 0; i < FLAKE_COUNT; i++) {
+    for (let i = 0; i < MAX_FLAKES; i++) {
       flakes.push({
         x: Math.random() * snowCanvas.width,
         y: Math.random() * snowCanvas.height,
@@ -146,47 +140,340 @@
       });
     }
 
-    function tickSnow() {
+    function detectRoom() {
       try {
-        if (!snowEnabled || document.hidden) {
-          snowRafId = null;
-          return;
-        }
-        const w = snowCanvas.width;
-        const h = snowCanvas.height;
-        sCtx.clearRect(0, 0, w, h);
-        for (let i = 0; i < flakes.length; i++) {
-          const f = flakes[i];
-          f.y += f.vy;
-          f.x += f.vx;
-          if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
-          if (f.x > w + 6) f.x = -6;
-          if (f.x < -6) f.x = w + 6;
-          sCtx.fillStyle = 'rgba(255, 255, 255, ' + f.alpha + ')';
-          sCtx.beginPath();
-          sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          sCtx.fill();
-        }
-        snowRafId = requestAnimationFrame(tickSnow);
-      } catch (e) { console.error('xmas snow error:', e); }
+        if (window.currentRoom) return window.currentRoom;
+        if (typeof state !== 'undefined' && state && state.currentRoom) return state.currentRoom;
+      } catch (e) {}
+      return 'living';
     }
 
-    // 2. Corner Tree & Blinking Lights Overlay (pointer-events: none)
-    const decorWrap = document.createElement('div');
-    decorWrap.id = 'xmas-decor-wrap';
-    const lightsBar = document.createElement('div');
-    lightsBar.id = 'xmas-lights-bar';
-    for (let i = 0; i < 14; i++) {
-      const b = document.createElement('span');
-      b.className = 'xmas-bulb';
-      lightsBar.appendChild(b);
+    // ---- Drawing Helpers for Room Decorations (1280x700 logical coords) ----
+    function drawLightsString(c, yTop, colors, t) {
+      c.save();
+      c.strokeStyle = '#334155';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(0, yTop);
+      for (let x = 0; x <= V_W; x += 80) {
+        c.quadraticCurveTo(x + 40, yTop + 18, x + 80, yTop);
+      }
+      c.stroke();
+      for (let i = 0, x = 40; x < V_W; i++, x += 80) {
+        const col = colors[i % colors.length];
+        const pulse = 0.55 + 0.45 * Math.sin(t * 4 + i * 0.9);
+        c.globalAlpha = pulse;
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, yTop + 12, 6, 9, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
     }
-    const cornerTree = document.createElement('div');
-    cornerTree.id = 'xmas-corner-tree';
-    cornerTree.textContent = '🎄';
-    decorWrap.appendChild(lightsBar);
-    decorWrap.appendChild(cornerTree);
-    document.body.appendChild(decorWrap);
+
+    function drawGiftBox(c, x, y, w, h, boxCol, ribbonCol) {
+      c.save();
+      c.fillStyle = boxCol;
+      c.fillRect(x, y, w, h);
+      c.fillStyle = ribbonCol;
+      c.fillRect(x + w * 0.42, y, w * 0.16, h);
+      c.fillRect(x, y + h * 0.36, w, h * 0.16);
+      c.beginPath();
+      c.arc(x + w * 0.42, y - 3, 5, 0, Math.PI * 2);
+      c.arc(x + w * 0.58, y - 3, 5, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    function drawBigChristmasTree(c, cx, baseY, t) {
+      c.save();
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.12)';
+      c.beginPath(); c.ellipse(cx, baseY + 8, 62, 14, 0, 0, Math.PI * 2); c.fill();
+      // Trunk
+      c.fillStyle = '#92400E';
+      c.fillRect(cx - 14, baseY - 26, 28, 30);
+      // 3 Tree Tiers
+      const tiers = [
+        { top: baseY - 120, bot: baseY - 24, halfW: 68, col: '#166534' },
+        { top: baseY - 195, bot: baseY - 88, halfW: 54, col: '#15803D' },
+        { top: baseY - 260, bot: baseY - 165, halfW: 38, col: '#16A34A' }
+      ];
+      tiers.forEach(tr => {
+        c.fillStyle = tr.col;
+        c.beginPath();
+        c.moveTo(cx, tr.top);
+        c.lineTo(cx - tr.halfW, tr.bot);
+        c.lineTo(cx + tr.halfW, tr.bot);
+        c.closePath();
+        c.fill();
+      });
+      // Golden Star
+      c.fillStyle = '#FACC15';
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? 16 : 7;
+        const sx = cx + Math.cos(ang) * rad;
+        const sy = baseY - 268 + Math.sin(ang) * rad;
+        if (i === 0) c.moveTo(sx, sy); else c.lineTo(sx, sy);
+      }
+      c.closePath();
+      c.fill();
+      // Ornaments & Blinking Lights
+      const bulbs = [
+        [-22, -190, '#EF4444'], [18, -175, '#FACC15'], [-34, -120, '#38BDF8'],
+        [28, -110, '#F472B6'], [-42, -52, '#FACC15'], [0, -68, '#EF4444'], [38, -46, '#38BDF8']
+      ];
+      bulbs.forEach((b, idx) => {
+        c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4.5 + idx);
+        c.fillStyle = b[2];
+        c.beginPath(); c.arc(cx + b[0], baseY + b[1], 6, 0, Math.PI * 2); c.fill();
+      });
+      c.globalAlpha = 1;
+      // Gifts under tree
+      drawGiftBox(c, cx - 58, baseY - 22, 34, 28, '#EF4444', '#FACC15');
+      drawGiftBox(c, cx + 22, baseY - 18, 30, 24, '#3B82F6', '#FFFFFF');
+      drawGiftBox(c, cx - 14, baseY - 14, 26, 20, '#EC4899', '#FDE047');
+      c.restore();
+    }
+
+    function drawWreath(c, cx, cy, r) {
+      c.save();
+      c.strokeStyle = '#15803D';
+      c.lineWidth = 11;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#22C55E';
+      c.lineWidth = 5;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      // Red berries
+      c.fillStyle = '#EF4444';
+      [0, 1.3, 2.5, 3.8, 5.1].forEach(a => {
+        c.beginPath(); c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.5, 0, Math.PI * 2); c.fill();
+      });
+      // Red bow at bottom
+      c.beginPath();
+      c.moveTo(cx, cy + r); c.lineTo(cx - 12, cy + r + 8); c.lineTo(cx - 12, cy + r - 4); c.closePath(); c.fill();
+      c.beginPath();
+      c.moveTo(cx, cy + r); c.lineTo(cx + 12, cy + r + 8); c.lineTo(cx + 12, cy + r - 4); c.closePath(); c.fill();
+      c.restore();
+    }
+
+    function drawStocking(c, x, y, tilt) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(tilt);
+      c.fillStyle = '#DC2626';
+      c.beginPath();
+      c.roundRect(-10, 0, 20, 30, 6);
+      c.roundRect(-10, 22, 30, 14, 7);
+      c.fill();
+      c.fillStyle = '#FFFFFF';
+      c.beginPath(); c.roundRect(-12, -4, 24, 10, 4); c.fill();
+      c.restore();
+    }
+
+    function drawCandyCane(c, x, y) {
+      c.save();
+      c.strokeStyle = '#FFFFFF';
+      c.lineWidth = 8;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x, y + 36);
+      c.lineTo(x, y + 10);
+      c.arc(x + 9, y + 10, 9, Math.PI, 0, false);
+      c.stroke();
+      c.strokeStyle = '#EF4444';
+      c.setLineDash([6, 6]);
+      c.stroke();
+      c.restore();
+    }
+
+    function drawSnowman(c, cx, baseY, t) {
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,0.12)';
+      c.beginPath(); c.ellipse(cx, baseY + 6, 44, 11, 0, 0, Math.PI * 2); c.fill();
+      // Body & Head
+      c.fillStyle = '#FFFFFF';
+      c.strokeStyle = '#CBD5E1';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(cx, baseY - 26, 32, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(cx, baseY - 72, 22, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Red Scarf
+      c.fillStyle = '#EF4444';
+      c.beginPath(); c.roundRect(cx - 20, baseY - 54, 40, 10, 5); c.fill();
+      c.beginPath(); c.roundRect(cx + 6, baseY - 50, 10, 26, 4); c.fill();
+      // Eyes & Buttons
+      c.fillStyle = '#1E293B';
+      c.beginPath();
+      c.arc(cx - 7, baseY - 76, 2.5, 0, Math.PI * 2);
+      c.arc(cx + 7, baseY - 76, 2.5, 0, Math.PI * 2);
+      c.arc(cx, baseY - 32, 3, 0, Math.PI * 2);
+      c.arc(cx, baseY - 18, 3, 0, Math.PI * 2);
+      c.fill();
+      // Carrot nose
+      c.fillStyle = '#F97316';
+      c.beginPath();
+      c.moveTo(cx, baseY - 71);
+      c.lineTo(cx + 16, baseY - 68);
+      c.lineTo(cx, baseY - 65);
+      c.closePath();
+      c.fill();
+      // Red Santa Hat on Snowman
+      c.fillStyle = '#DC2626';
+      c.beginPath();
+      c.moveTo(cx - 18, baseY - 88);
+      c.lineTo(cx + 4, baseY - 122);
+      c.lineTo(cx + 18, baseY - 88);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#FFFFFF';
+      c.beginPath(); c.roundRect(cx - 20, baseY - 92, 40, 9, 4); c.fill();
+      c.beginPath(); c.arc(cx + 4, baseY - 122, 6, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    function drawSantaHat(c, x, y, scale, dir) {
+      c.save();
+      c.translate(x, y);
+      c.scale((dir || 1) * scale, scale);
+      c.fillStyle = '#DC2626';
+      c.beginPath();
+      c.moveTo(-16, 0);
+      c.quadraticCurveTo(-4, -26, 12, -24);
+      c.lineTo(16, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#FFFFFF';
+      c.beginPath(); c.roundRect(-18, -4, 36, 9, 4.5); c.fill();
+      c.beginPath(); c.arc(14, -22, 5.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    function drawRoomOverlay(t) {
+      const gameCanvas = document.getElementById('game-canvas');
+      if (!gameCanvas) return;
+      const rect = gameCanvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const rw = Math.max(1, Math.round(rect.width * dpr));
+      const rh = Math.max(1, Math.round(rect.height * dpr));
+      if (roomCanvas.width !== rw || roomCanvas.height !== rh) {
+        roomCanvas.style.left = rect.left + 'px';
+        roomCanvas.style.top = rect.top + 'px';
+        roomCanvas.style.width = rect.width + 'px';
+        roomCanvas.style.height = rect.height + 'px';
+        roomCanvas.width = rw;
+        roomCanvas.height = rh;
+      }
+
+      rCtx.setTransform(rw / V_W, 0, 0, rh / V_H, 0, 0);
+      rCtx.clearRect(0, 0, V_W, V_H);
+
+      const room = detectRoom();
+
+      if (decorEnabled) {
+        if (room === 'living') {
+          drawLightsString(rCtx, 12, ['#FACC15', '#EF4444', '#FACC15', '#EF4444'], t);
+          drawWreath(rCtx, 140, 120, 24);
+          drawBigChristmasTree(rCtx, 1140, 520, t);
+        } else if (room === 'bedroom') {
+          drawLightsString(rCtx, 12, ['#FDBA74', '#FACC15', '#FDE68A'], t);
+          drawStocking(rCtx, 110, 110, -0.08 + Math.sin(t * 2) * 0.04);
+          drawStocking(rCtx, 155, 114, 0.06 - Math.sin(t * 2) * 0.04);
+          drawGiftBox(rCtx, 92, 505, 32, 26, '#EC4899', '#FFFFFF');
+        } else if (room === 'bathroom') {
+          drawWreath(rCtx, 108, 115, 22);
+          drawCandyCane(rCtx, 1175, 480);
+          drawGiftBox(rCtx, 1125, 495, 26, 22, '#38BDF8', '#FFFFFF');
+        } else {
+          // garden: soft snow on ground + snowman + garden lights
+          rCtx.save();
+          rCtx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+          rCtx.beginPath();
+          rCtx.moveTo(0, 620);
+          rCtx.quadraticCurveTo(320, 596, 640, 616);
+          rCtx.quadraticCurveTo(960, 636, V_W, 610);
+          rCtx.lineTo(V_W, V_H);
+          rCtx.lineTo(0, V_H);
+          rCtx.closePath();
+          rCtx.fill();
+          rCtx.restore();
+          drawLightsString(rCtx, 14, ['#FACC15', '#22C55E', '#EF4444'], t);
+          drawSnowman(rCtx, 130, 612, t);
+        }
+      }
+
+      // Noel Outfits for Owner & Miu Miu (drawn safely on overlay canvas)
+      if (outfitEnabled) {
+        const st = (typeof state !== 'undefined') ? state : window.state;
+        const ownerVisible = (typeof showOwner !== 'undefined') ? showOwner : !!window.showOwner;
+        if (ownerVisible && st && st.owner) {
+          const ox = Number(st.owner.x) || 576;
+          const oy = Number(st.owner.y) || 476;
+          const dir = (st.owner.facing === -1 || st.owner.facing === 'left') ? -1 : 1;
+          drawSantaHat(rCtx, ox, oy - 64, 1.05, dir);
+          // Red-white Noel scarf & trim
+          rCtx.save();
+          rCtx.fillStyle = '#DC2626';
+          rCtx.beginPath(); rCtx.roundRect(ox - 16, oy - 21, 32, 9, 4); rCtx.fill();
+          rCtx.fillStyle = '#FFFFFF';
+          rCtx.beginPath(); rCtx.roundRect(ox - 18, oy - 14, 36, 4, 2); rCtx.fill();
+          rCtx.restore();
+        }
+        if (st && Array.isArray(st.cats)) {
+          st.cats.forEach(cat => {
+            if (!cat) return;
+            const cx = Number(cat.x) || V_W * 0.52;
+            const cy = (Number(cat.y) || V_H * 0.70) + (Number(cat.jumpOffsetY) || 0);
+            const cScale = Number(cat.scale) || 0.95;
+            const dir = cat.lookDirection || 1;
+            drawSantaHat(rCtx, cx - 2 * dir * cScale, cy - 34 * cScale, 0.78 * cScale, dir);
+          });
+        }
+      }
+    }
+
+    function tickAll(ts) {
+      try {
+        if (document.hidden) {
+          animRafId = null;
+          return;
+        }
+        const t = (ts || performance.now()) / 1000;
+        const room = detectRoom();
+
+        if (snowEnabled) {
+          const w = snowCanvas.width;
+          const h = snowCanvas.height;
+          const count = room === 'garden' ? 70 : (room === 'bedroom' ? 42 : 38);
+          sCtx.clearRect(0, 0, w, h);
+          for (let i = 0; i < count; i++) {
+            const f = flakes[i];
+            f.y += f.vy;
+            f.x += f.vx;
+            if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+            if (f.x > w + 6) f.x = -6;
+            if (f.x < -6) f.x = w + 6;
+            sCtx.fillStyle = 'rgba(255, 255, 255, ' + f.alpha + ')';
+            sCtx.beginPath();
+            sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+        }
+
+        if (decorEnabled || outfitEnabled) {
+          drawRoomOverlay(t);
+        } else {
+          rCtx.clearRect(0, 0, roomCanvas.width, roomCanvas.height);
+        }
+
+        animRafId = requestAnimationFrame(tickAll);
+      } catch (e) {
+        console.error('xmas tickAll error:', e);
+      }
+    }
 
     // 3. Floating Noel Button
     const noelBtn = document.createElement('button');
@@ -206,7 +493,8 @@
         <p style="margin:0 0 12px;font-size:13px;color:#475569;">Chúc bạn &amp; bé mèo mùa Noel ấm áp!</p>
         <button id="xmas-btn-claim" type="button" class="xmas-btn" style="background:linear-gradient(135deg,#EF4444,#EC4899);color:#FFF;">🎁 Điểm Danh Nhận Quà (+100 Xu)</button>
         <button id="xmas-btn-snow" type="button" class="xmas-btn" style="background:#E0F2FE;color:#0369A1;">❄️ Tuyết rơi: Bật</button>
-        <button id="xmas-btn-tree" type="button" class="xmas-btn" style="background:#DCFCE7;color:#15803D;">🎄 Cây thông &amp; Đèn: Bật</button>
+        <button id="xmas-btn-tree" type="button" class="xmas-btn" style="background:#DCFCE7;color:#15803D;">🎄 Trang trí Noel 4 phòng: Bật</button>
+        <button id="xmas-btn-outfit" type="button" class="xmas-btn" style="background:#FFE4E6;color:#BE123C;">🎅 Trang phục Noel Chủ &amp; Mèo: Bật</button>
         <button id="xmas-btn-bell" type="button" class="xmas-btn" style="background:#FEF3C7;color:#B45309;">🔔 Nhạc chuông Giáng sinh: Tắt</button>
         <button id="xmas-btn-close" type="button" class="xmas-btn" style="background:#F1F5F9;color:#475569;margin-top:12px;">Đóng</button>
       </div>
@@ -255,20 +543,20 @@
     function syncUI() {
       try {
         snowCanvas.style.display = snowEnabled ? 'block' : 'none';
-        if (snowEnabled && !snowRafId) snowRafId = requestAnimationFrame(tickSnow);
-        if (!snowEnabled && snowRafId) {
-          cancelAnimationFrame(snowRafId);
-          snowRafId = null;
+        roomCanvas.style.display = (decorEnabled || outfitEnabled) ? 'block' : 'none';
+        if ((snowEnabled || decorEnabled || outfitEnabled) && !animRafId && !document.hidden) {
+          animRafId = requestAnimationFrame(tickAll);
         }
-        decorWrap.style.display = treeEnabled ? 'block' : 'none';
 
         const bSnow = document.getElementById('xmas-btn-snow');
         const bTree = document.getElementById('xmas-btn-tree');
+        const bOutfit = document.getElementById('xmas-btn-outfit');
         const bBell = document.getElementById('xmas-btn-bell');
         const bClaim = document.getElementById('xmas-btn-claim');
 
         if (bSnow) bSnow.textContent = snowEnabled ? '❄️ Tuyết rơi: Đang Bật' : '❄️ Tuyết rơi: Đang Tắt';
-        if (bTree) bTree.textContent = treeEnabled ? '🎄 Cây thông & Đèn: Đang Bật' : '🎄 Cây thông & Đèn: Đang Tắt';
+        if (bTree) bTree.textContent = decorEnabled ? '🎄 Trang trí Noel 4 phòng: Đang Bật' : '🎄 Trang trí Noel 4 phòng: Đang Tắt';
+        if (bOutfit) bOutfit.textContent = outfitEnabled ? '🎅 Trang phục Noel Chủ & Mèo: Đang Bật' : '🎅 Trang phục Noel Chủ & Mèo: Đang Tắt';
         if (bBell) bBell.textContent = bellOn ? '🔔 Nhạc chuông Giáng sinh: Đang Phát' : '🔔 Nhạc chuông Giáng sinh: Tắt';
 
         const claimedToday = localStorage.getItem(CLAIM_KEY) === getTodayStr();
@@ -287,6 +575,14 @@
         }
       } catch (e) { console.error(e); }
     }
+
+    document.addEventListener('visibilitychange', function () {
+      try {
+        if (!document.hidden && (snowEnabled || decorEnabled || outfitEnabled) && !animRafId) {
+          animRafId = requestAnimationFrame(tickAll);
+        }
+      } catch (e) {}
+    });
 
     noelBtn.onclick = function () {
       try {
@@ -313,8 +609,16 @@
 
     document.getElementById('xmas-btn-tree').onclick = function () {
       try {
-        treeEnabled = !treeEnabled;
-        localStorage.setItem(TREE_KEY, treeEnabled ? '1' : '0');
+        decorEnabled = !decorEnabled;
+        localStorage.setItem(DECOR_KEY, decorEnabled ? '1' : '0');
+        syncUI();
+      } catch (e) { console.error(e); }
+    };
+
+    document.getElementById('xmas-btn-outfit').onclick = function () {
+      try {
+        outfitEnabled = !outfitEnabled;
+        localStorage.setItem(OUTFIT_KEY, outfitEnabled ? '1' : '0');
         syncUI();
       } catch (e) { console.error(e); }
     };
