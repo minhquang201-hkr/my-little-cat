@@ -8,7 +8,7 @@
     }
   </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>MY LITTLE CAT – THẾ GIỚI NUÔI MÈO (PHIÊN BẢN MỞ RỘNG)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5209,16 +5209,18 @@
       sound.playFanfare();
       state.showerActive = true;
       state.showerTimer = 2.0;
+      cat.state = 'BATH';
+      cat.stateTimer = 2.1;
       cat.shakeTimer = 1.6;
-      cat.foam = 0;
+      cat.foam = Math.max(cat.foam || 0, 60);
       cat.hygiene = 100;
       cat.mood = Math.min(100, cat.mood + 25);
       cat.exp += 30;
       state.addHearts(15);
       state.updateQuest('bath_1', 1);
       checkCatEvolution(cat);
-      spawnParticles(cat.x, cat.y - 20, 'sparkle', 14);
-      spawnParticles(cat.x, cat.y - 25, 'heart', 5);
+      spawnParticles(640, 420, 'sparkle', 14);
+      spawnParticles(640, 410, 'heart', 5);
       spawnToast(`🧼 Bé ${cat.name} đã được xối nước tắm sạch thơm phức! (+30 EXP, +15 💖)`);
       if (typeof unlockSecretHabit === 'function') unlockSecretHabit('bubble_bath');
       state.save();
@@ -8514,27 +8516,30 @@
       // Shower Rain
       if (state.showerActive) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
-        ctx.lineWidth = 1.6;
-        for (let i = -20; i <= 20; i += 4) {
+        for (let i = -22; i <= 22; i += 4) {
           const sx = shHeadX + i;
-          const streamOff = Math.sin(time * 30 + i) * 2;
+          const streamOff = Math.sin(time * 28 + i) * 2.5;
+          ctx.strokeStyle = (i % 8 === 0) ? 'rgba(255, 255, 255, 0.85)' : 'rgba(125, 211, 252, 0.85)';
+          ctx.lineWidth = (i % 8 === 0) ? 2.2 : 1.7;
+          ctx.setLineDash([10, 6]);
+          ctx.lineDashOffset = -(time * 260 + i * 7);
           ctx.beginPath();
           ctx.moveTo(sx, shY + 6);
-          ctx.lineTo(sx + streamOff, btY - 24);
+          ctx.lineTo(sx + streamOff, btY - 22);
           ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-        for (let sp = 0; sp < 6; sp++) {
-          const spX = btX + (Math.sin(time * 20 + sp * 2) * 55);
-          const spY = btY - 26 + Math.cos(time * 20 + sp * 3) * 6;
-          ctx.beginPath(); ctx.arc(spX, spY, 3 + (sp % 3), 0, Math.PI * 2); ctx.fill();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+        for (let sp = 0; sp < 10; sp++) {
+          const spX = btX + Math.sin(time * 22 + sp * 1.7) * 58;
+          const spY = btY - 26 - Math.abs(Math.cos(time * 18 + sp * 2.3)) * 12;
+          ctx.beginPath(); ctx.arc(spX, spY, 2.5 + (sp % 3), 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
 
-      // Interactive Shower Rinse Pill Button (no shadowBlur!)
-      const rBtnX = 860, rBtnY = 380, rBtnW = 150, rBtnH = 38;
+      // Interactive Shower Rinse Pill Button (centered below bathtub, never clipped)
+      const rBtnX = 565, rBtnY = 556, rBtnW = 150, rBtnH = 38;
       const selCat = state.getSelectedCat();
       const hasFoam = selCat && selCat.foam > 20;
 
@@ -11062,7 +11067,10 @@
           }
           break;
 
-        case 'BATH':
+        case 'BATH': {
+          const tubX = 640, tubY = 434;
+          cat.x += (tubX - cat.x) * Math.min(1, dt * 8);
+          cat.y += (tubY - cat.y) * Math.min(1, dt * 8);
           cat.hygiene = Math.min(100, cat.hygiene + dt * 25);
           cat.mood = Math.min(100, cat.mood + dt * 6);
           if (Math.random() < 0.12) {
@@ -11070,12 +11078,16 @@
             spawnParticles(cat.x, cat.y - 15, 'bubble', 2);
             spawnParticles(cat.x, cat.y - 15, 'sparkle', 1);
           }
-          if (cat.stateTimer <= 0) {
+          if (!state.showerActive && (cat.foam || 0) <= 0 && cat.stateTimer <= 0) {
             cat.state = 'IDLE';
             cat.stateTimer = 3.0;
+            cat.y = 520;
+            cat.targetX = 640;
+            cat.targetY = 520;
             spawnToast('🧼 Bé mèo đã sạch bóng thơm tho!');
           }
           break;
+        }
 
         case 'PLAY_FEATHER': {
           const wand = (typeof featherWandPhysics !== 'undefined') ? featherWandPhysics : state.featherTarget;
@@ -11452,7 +11464,10 @@
           state.switchRoom('bathroom');
         }
         cat.state = 'BATH';
+        cat.stateTimer = 8.0;
         cat.foam = 100;
+        cat.targetX = 640;
+        cat.targetY = 434;
 
         sound.playBubble();
         setTimeout(() => sound.playBubble(), 120);
@@ -11730,7 +11745,21 @@
         }
         if (state.showerActive) {
           state.showerTimer -= dt;
-          if (state.showerTimer <= 0) state.showerActive = false;
+          const shCat = state.getSelectedCat();
+          if (shCat && shCat.foam > 0) {
+            shCat.foam = Math.max(0, shCat.foam - dt * 55);
+          }
+          if (state.showerTimer <= 0) {
+            state.showerActive = false;
+            if (shCat) {
+              shCat.foam = 0;
+              shCat.state = 'IDLE';
+              shCat.stateTimer = 2.5;
+              shCat.y = 520;
+              shCat.targetX = 640;
+              shCat.targetY = 520;
+            }
+          }
         }
       }
 
@@ -12436,8 +12465,8 @@
         }
         // Shower head click: x: [610, 670], y: [130, 185]
         const isShowerHead = (clickX >= 610 && clickX <= 670 && clickY >= 130 && clickY <= 185);
-        // Rinse button click: x: [855, 1015], y: [375, 420]
-        const isRinseBtn = (clickX >= 855 && clickX <= 1015 && clickY >= 375 && clickY <= 420);
+        // Rinse button click: centered below bathtub x: [560, 720], y: [550, 600]
+        const isRinseBtn = (clickX >= 560 && clickX <= 720 && clickY >= 550 && clickY <= 600);
         if (isShowerHead || isRinseBtn) {
           triggerShowerRinse();
           return;
@@ -12446,6 +12475,8 @@
         // Direct hold-and-scrub on cat in tub
         const selCat = state.getSelectedCat();
         if (selCat && Math.hypot(clickX - selCat.x, clickY - (selCat.y - 10)) < 65) {
+          selCat.state = 'BATH';
+          selCat.stateTimer = Math.max(selCat.stateTimer || 0, 6.0);
           selCat.foam = Math.min(100, (selCat.foam || 0) + 12);
           sound.playBubble();
           spawnParticles(selCat.x + (Math.random() - 0.5) * 45, selCat.y - 15, 'bubble', 3);
@@ -17365,6 +17396,22 @@
   <script src="minigames.js" defer></script>
   <script src="juice_features.js" defer></script>
   <script src="ui_compact.js" defer></script>
+  <script src="mini_games_pack.js" defer></script>
+  <script src="arcade_runner_pack.js" defer></script>
+  <script src="economy_shop.js" defer></script>
+  <script src="tv_music.js" defer></script>
+  <script src="cat_book.js" defer></script>
+  <script src="feeding_interactive.js" defer></script>
+  <script src="quang_statue.js" defer></script>
+  <script src="living_sofa.js" defer></script>
+  <script src="painting_button.js" defer></script>
+  <script src="bathroom_shower.js" defer></script>
+  <script src="bedroom_lamp.js" defer></script>
+  <script src="bedroom_clock.js" defer></script>
+  <script src="cat_cafe.js" defer></script>
+  <script src="spot_diff_upgrade.js" defer></script>
+  <script src="mobile_responsive.js" defer></script>
+  <script src="xmas_gift_wishes.js" defer></script>
 </body>
 
 </html>

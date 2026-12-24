@@ -770,6 +770,69 @@ def serve_ui_compact_js():
     return FileResponse(os.path.join(BASE_DIR, "ui_compact.js"), media_type="application/javascript")
 
 
+@app.get("/mini_games_pack.js")
+def serve_mini_games_pack_js():
+    return FileResponse(os.path.join(BASE_DIR, "mini_games_pack.js"), media_type="application/javascript")
+
+
+@app.get("/arcade_runner_pack.js")
+def serve_arcade_runner_pack_js():
+    return FileResponse(os.path.join(BASE_DIR, "arcade_runner_pack.js"), media_type="application/javascript")
+
+
+@app.get("/economy_shop.js")
+def serve_economy_shop_js():
+    return FileResponse(os.path.join(BASE_DIR, "economy_shop.js"), media_type="application/javascript")
+
+
+@app.get("/tv_music.js")
+def serve_tv_music_js():
+    return FileResponse(os.path.join(BASE_DIR, "tv_music.js"), media_type="application/javascript")
+
+
+@app.get("/audio/{filename}")
+def serve_audio_file(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(BASE_DIR, "audio", safe_name)
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    return FileResponse(file_path, media_type="audio/mpeg")
+
+
+@app.get("/cat_book.js")
+def serve_cat_book_js():
+    return FileResponse(os.path.join(BASE_DIR, "cat_book.js"), media_type="application/javascript")
+
+
+@app.get("/feeding_interactive.js")
+def serve_feeding_interactive_js():
+    return FileResponse(os.path.join(BASE_DIR, "feeding_interactive.js"), media_type="application/javascript")
+
+
+@app.get("/quang_statue.js")
+def serve_quang_statue_js():
+    return FileResponse(os.path.join(BASE_DIR, "quang_statue.js"), media_type="application/javascript")
+
+
+@app.get("/statue_quang.png")
+def serve_statue_quang_png():
+    return FileResponse(os.path.join(BASE_DIR, "statue_quang.png"), media_type="image/png")
+
+
+@app.get("/ongquang.png")
+def serve_ongquang_png():
+    return FileResponse(os.path.join(BASE_DIR, "ongquang.png"), media_type="image/png")
+
+
+@app.get("/cats_100/{filename}")
+def serve_cats_100_image(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(BASE_DIR, "cats_100", safe_name)
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path, media_type="image/jpeg")
+
+
 @app.get("/arcade_extra.js")
 def serve_arcade_extra_js():
     return FileResponse(os.path.join(BASE_DIR, "arcade_extra.js"), media_type="application/javascript")
