@@ -17664,7 +17664,7 @@
   </script>
 
   <!-- ==========================================================================
-       INDEPENDENT START SCREEN, NICKNAME, ABOUT & SETTINGS BLOCK
+       INDEPENDENT START SCREEN, LOGIN, ABOUT, SETTINGS & FLOATING GEAR BLOCK
        ========================================================================== -->
   <style>
     #startScreen {
@@ -17798,6 +17798,9 @@
     }
   </style>
 
+  <!-- FLOATING GEAR BUTTON (ONLY VISIBLE IN-GAME TO REOPEN SETTINGS / LOGOUT) -->
+  <button id="btn-floating-start-settings" type="button" onclick="window.openStartSettingsModal()" title="Cài đặt &amp; Đăng xuất" style="display:none; position:fixed; top:56px; right:14px; z-index:950; width:36px; height:36px; border-radius:50%; border:2px solid #FBCFE8; background:rgba(255,253,248,0.95); color:#9D174D; font-size:1.05rem; cursor:pointer; box-shadow:0 4px 12px rgba(109,76,65,0.16); align-items:center; justify-content:center; pointer-events:auto;">⚙️</button>
+
   <!-- MAIN MENU / START SCREEN (#startScreen) -->
   <div id="startScreen">
     <div class="start-card">
@@ -17885,6 +17888,7 @@
           <input id="set-bgm-range" type="range" min="0" max="100" value="80" oninput="window.onStartSettingSlider('bgmVol', this.value)" style="width:100%; accent-color:#0EA5E9;">
         </div>
         <button type="button" class="btn-buy" style="position:relative; z-index:10012; pointer-events:auto; cursor:pointer; width:100%; background:#EC4899; padding:11px;" onclick="window.saveAndCloseStartSettings()">💾 Lưu &amp; Đóng</button>
+        <button type="button" class="btn-buy" style="position:relative; z-index:10012; pointer-events:auto; cursor:pointer; width:100%; background:#64748B; padding:10px;" onclick="window.logoutToStartScreen()">🚪 Đăng xuất / Về màn hình chính</button>
       </div>
     </div>
   </div>
@@ -17925,6 +17929,8 @@
               scr.style.display = 'none';
               scr.style.pointerEvents = 'none';
             }
+            var gear = document.getElementById('btn-floating-start-settings');
+            if (gear) gear.style.display = 'flex';
           } catch (err) { console.error('hideStartScreen error:', err); }
         }
 
@@ -18096,6 +18102,28 @@
           } catch (err) { console.error('saveAndCloseStartSettings error:', err); }
         };
 
+        window.logoutToStartScreen = function () {
+          try {
+            if (typeof state !== 'undefined' && state && typeof state.save === 'function') {
+              state.save();
+            }
+            window.closeStartModal('settingsModal');
+            if (confirm('Bạn có muốn xóa Nickname hiện tại để nhập tên mới không?\n(Bấm OK để xóa tên, Cancel để giữ nguyên tên cũ)')) {
+              localStorage.removeItem('playerNickname');
+            }
+            refreshNicknameBar();
+            var gear = document.getElementById('btn-floating-start-settings');
+            if (gear) gear.style.display = 'none';
+            var scr = document.getElementById('startScreen');
+            if (scr) {
+              scr.classList.remove('hidden');
+              scr.style.display = 'flex';
+              scr.style.zIndex = '9999';
+              scr.style.pointerEvents = 'auto';
+            }
+          } catch (err) { console.error('logoutToStartScreen error:', err); }
+        };
+
         var inpLogin = document.getElementById('input-login-nickname');
         if (inpLogin) {
           inpLogin.addEventListener('keydown', function (e) {
@@ -18108,360 +18136,6 @@
         refreshNicknameBar();
       } catch (err) {
         console.error('Start screen init error:', err);
-      }
-    })();
-  </script>
-
-  <!-- ==========================================================================
-       INDEPENDENT MULTI-CHANNEL LIVING ROOM TV (#tvMusicModal)
-       ========================================================================== -->
-  <style>
-    .tv-screen-preview {
-      background: linear-gradient(135deg, #1E1B4B, #312E81);
-      border: 4px solid #FDE68A;
-      border-radius: 18px;
-      padding: 16px 14px;
-      color: #FFFFFF;
-      text-align: center;
-      margin-bottom: 12px;
-      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.35);
-    }
-
-    .tv-ch-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .tv-ch-btn {
-      padding: 8px 4px;
-      border-radius: 12px;
-      border: 2px solid #FBCFE8;
-      background: #FFFDF8;
-      font-family: 'Nunito', sans-serif;
-      font-size: 0.76rem;
-      font-weight: 800;
-      color: #6D4C41;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .tv-ch-btn.active {
-      background: linear-gradient(135deg, #F472B6, #FB7185);
-      color: #FFFFFF;
-      border-color: #EC4899;
-    }
-
-    #btn-tv-remote-float {
-      position: fixed;
-      top: 66px;
-      right: 18px;
-      z-index: 32;
-      padding: 7px 13px;
-      border-radius: 999px;
-      border: 2px solid #FDE68A;
-      background: rgba(255, 253, 248, 0.94);
-      color: #9D174D;
-      font-family: 'Nunito', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(109, 76, 65, 0.16);
-    }
-  </style>
-
-  <button id="btn-tv-remote-float" type="button" onclick="window.openTvMusicModal()" title="Mở Điều Khiển TV Phòng Khách">📺 TV Nhiều Kênh</button>
-
-  <div class="modal-backdrop" id="tvMusicModal" style="z-index: 10010; display: none;">
-    <div class="modal-box" style="max-width: 480px;">
-      <div class="modal-header" style="background: linear-gradient(135deg, #E0E7FF, #FCE7F3);">
-        <div class="modal-title" style="color: #831843;">📺 TV Phòng Khách Nhiều Kênh</div>
-        <button type="button" class="modal-close-btn" onclick="window.closeTvMusicModal()">&times;</button>
-      </div>
-      <div class="modal-body" style="padding: 16px;">
-        <div class="tv-screen-preview">
-          <div id="tv-channel-label" style="font-size: 1.05rem; font-weight: 900; margin-bottom: 4px;">📺 Kênh 1: Hoạt Hình</div>
-          <div id="tv-track-sub" style="font-size: 0.78rem; color: #FDE68A; font-weight: 700;">Chưa phát • Bấm Phát để bật TV</div>
-        </div>
-
-        <div class="tv-ch-grid">
-          <button id="tv-q-1" type="button" class="tv-ch-btn active" onclick="window.selectTvChannel(1)">📺 Kênh 1</button>
-          <button id="tv-q-2" type="button" class="tv-ch-btn" onclick="window.selectTvChannel(2)">🌙 Kênh 2</button>
-          <button id="tv-q-3" type="button" class="tv-ch-btn" onclick="window.selectTvChannel(3)">💤 Kênh 3</button>
-          <button id="tv-q-4" type="button" class="tv-ch-btn" onclick="window.selectTvChannel(4)">🎵 Kênh 4</button>
-        </div>
-
-        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-          <button type="button" class="btn-buy" style="flex: 1; background: #6366F1; padding: 9px;" onclick="window.stepTvChannel(-1)">◀ Kênh trước</button>
-          <button id="btn-tv-play-toggle" type="button" class="btn-buy" style="flex: 1.3; background: #EC4899; padding: 9px;" onclick="window.toggleTvPlayback()">▶ Phát</button>
-          <button type="button" class="btn-buy" style="flex: 1; background: #6366F1; padding: 9px;" onclick="window.stepTvChannel(1)">Kênh sau ▶</button>
-        </div>
-
-        <div id="tv-custom-upload-box" style="display: none; background: #FFF1F2; border: 2px dashed #F472B6; border-radius: 14px; padding: 10px; margin-bottom: 12px; text-align: center;">
-          <input id="tv-custom-file-input" type="file" accept="audio/*" style="display: none;">
-          <button type="button" class="btn-buy" style="width: auto; padding: 7px 14px; background: #F43F5E; font-size: 0.8rem;" onclick="document.getElementById('tv-custom-file-input').click()">+ Chọn file .mp3 từ máy</button>
-          <div id="tv-custom-file-name" style="font-size: 0.75rem; color: #9D174D; font-weight: 800; margin-top: 6px;">Chưa chọn bài hát nào</div>
-        </div>
-
-        <div style="background: #FFFDF8; border: 2px solid #FDE68A; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;">
-          <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800; color: #6D4C41; margin-bottom: 6px;">
-            <span>🔊 Âm lượng TV:</span>
-            <b id="tv-vol-label">70%</b>
-          </div>
-          <input id="tv-vol-slider" type="range" min="0" max="100" value="70" oninput="window.setTvVolume(this.value)" style="width: 100%; accent-color: #EC4899;">
-        </div>
-
-        <button type="button" class="btn-buy" style="width: 100%; background: #64748B; padding: 10px;" onclick="window.closeTvMusicModal()">Đóng (Nhạc vẫn phát nền)</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      try {
-        var TV_STORAGE_KEY = 'MY_LITTLE_CAT_TV_V1';
-        var TV_CHANNELS = {
-          1: { label: '📺 Kênh 1: Hoạt Hình', file: 'doraemon.mp3', synth: 'cartoon', desc: 'Doraemon / Giai điệu 8-bit vui nhộn' },
-          2: { label: '🌙 Kênh 2: Lofi Chill', file: 'lofi.mp3', synth: 'lofi', desc: 'Thư giãn cùng hợp âm Lofi êm ái' },
-          3: { label: '💤 Kênh 3: Nhạc Ru Ngủ', file: 'sleep.mp3', synth: 'sleep', desc: 'Nhạc ru ngủ mèo dịu nhẹ' },
-          4: { label: '🎵 Kênh 4: Nhạc Của Bạn', file: null, synth: null, desc: 'Chọn file .mp3 từ máy để phát' }
-        };
-
-        var tvState = { channel: 1, volume: 70, playing: false, customUrl: null, customName: '' };
-        try {
-          var saved = localStorage.getItem(TV_STORAGE_KEY);
-          if (saved) {
-            var p = JSON.parse(saved);
-            if (p.channel >= 1 && p.channel <= 4) tvState.channel = p.channel;
-            if (typeof p.volume === 'number') tvState.volume = Math.max(0, Math.min(100, p.volume));
-          }
-        } catch (e) {}
-
-        var tvAudioEl = new Audio();
-        tvAudioEl.loop = true;
-        var tvSynthTimer = null;
-        var tvAudioCtx = null;
-
-        function saveTvPrefs() {
-          try {
-            localStorage.setItem(TV_STORAGE_KEY, JSON.stringify({ channel: tvState.channel, volume: tvState.volume }));
-          } catch (e) {}
-        }
-
-        function stopAllTvAudio() {
-          try {
-            tvAudioEl.pause();
-            tvAudioEl.currentTime = 0;
-          } catch (e) {}
-          if (tvSynthTimer) {
-            clearInterval(tvSynthTimer);
-            tvSynthTimer = null;
-          }
-        }
-
-        function playSynthNote(freq, dur, type, volScale) {
-          try {
-            if (!tvAudioCtx) {
-              var AC = window.AudioContext || window.webkitAudioContext;
-              if (AC) tvAudioCtx = new AC();
-            }
-            if (!tvAudioCtx) return;
-            if (tvAudioCtx.state === 'suspended') tvAudioCtx.resume();
-            var osc = tvAudioCtx.createOscillator();
-            var gain = tvAudioCtx.createGain();
-            var v = Math.max(0.001, (tvState.volume / 100) * (volScale || 0.16));
-            osc.type = type || 'sine';
-            osc.frequency.setValueAtTime(freq, tvAudioCtx.currentTime);
-            gain.gain.setValueAtTime(v, tvAudioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, tvAudioCtx.currentTime + dur);
-            osc.connect(gain);
-            gain.connect(tvAudioCtx.destination);
-            osc.start();
-            osc.stop(tvAudioCtx.currentTime + dur);
-          } catch (e) {}
-        }
-
-        function startChannelSynth(kind) {
-          stopAllTvAudio();
-          var step = 0;
-          if (kind === 'cartoon') {
-            var notes1 = [523, 659, 784, 659, 880, 784, 659, 523, 587, 698, 880, 784];
-            tvSynthTimer = setInterval(function () {
-              if (!tvState.playing) return;
-              playSynthNote(notes1[step % notes1.length], 0.22, 'square', 0.09);
-              step++;
-            }, 260);
-          } else if (kind === 'lofi') {
-            var notes2 = [261, 329, 392, 493, 293, 349, 440, 523];
-            tvSynthTimer = setInterval(function () {
-              if (!tvState.playing) return;
-              playSynthNote(notes2[step % notes2.length], 0.75, 'triangle', 0.14);
-              step++;
-            }, 680);
-          } else if (kind === 'sleep') {
-            var notes3 = [261, 329, 392, 329, 293, 349, 440, 349];
-            tvSynthTimer = setInterval(function () {
-              if (!tvState.playing) return;
-              playSynthNote(notes3[step % notes3.length], 1.1, 'sine', 0.12);
-              step++;
-            }, 950);
-          }
-        }
-
-        function updateTvModalUI() {
-          try {
-            var ch = TV_CHANNELS[tvState.channel] || TV_CHANNELS[1];
-            var lbl = document.getElementById('tv-channel-label');
-            var sub = document.getElementById('tv-track-sub');
-            var playBtn = document.getElementById('btn-tv-play-toggle');
-            var upBox = document.getElementById('tv-custom-upload-box');
-            var volLbl = document.getElementById('tv-vol-label');
-            var volSld = document.getElementById('tv-vol-slider');
-
-            if (lbl) lbl.innerText = ch.label;
-            if (sub) {
-              var extra = (tvState.channel === 4 && tvState.customName) ? ('Đang nạp: ' + tvState.customName) : ch.desc;
-              sub.innerText = (tvState.playing ? '▶ Đang phát: ' : '⏸ Tạm dừng: ') + extra;
-            }
-            if (playBtn) playBtn.innerText = tvState.playing ? '⏸ Tạm dừng' : '▶ Phát';
-            if (upBox) upBox.style.display = tvState.channel === 4 ? 'block' : 'none';
-            if (volLbl) volLbl.innerText = tvState.volume + '%';
-            if (volSld) volSld.value = tvState.volume;
-
-            for (var i = 1; i <= 4; i++) {
-              var b = document.getElementById('tv-q-' + i);
-              if (b) b.classList.toggle('active', i === tvState.channel);
-            }
-          } catch (err) { console.error('updateTvModalUI error:', err); }
-        }
-
-        function startCurrentTvChannel() {
-          try {
-            stopAllTvAudio();
-            tvState.playing = true;
-            var ch = TV_CHANNELS[tvState.channel];
-            tvAudioEl.volume = tvState.volume / 100;
-
-            if (tvState.channel === 4) {
-              if (tvState.customUrl) {
-                tvAudioEl.src = tvState.customUrl;
-                tvAudioEl.play().catch(function () {});
-              } else {
-                tvState.playing = false;
-                if (typeof spawnToast === 'function') spawnToast('🎵 Hãy chọn file .mp3 từ máy để phát ở Kênh 4!');
-              }
-              updateTvModalUI();
-              return;
-            }
-
-            tvAudioEl.onerror = function () {
-              if (tvState.playing && ch.synth) startChannelSynth(ch.synth);
-            };
-            tvAudioEl.src = ch.file;
-            tvAudioEl.play().catch(function () {
-              if (tvState.playing && ch.synth) startChannelSynth(ch.synth);
-            });
-            updateTvModalUI();
-          } catch (err) { console.error('startCurrentTvChannel error:', err); }
-        }
-
-        window.openTvMusicModal = function () {
-          try {
-            var el = document.getElementById('tvMusicModal');
-            if (!el) return;
-            updateTvModalUI();
-            el.classList.add('open');
-            el.style.display = 'flex';
-            el.style.zIndex = '10010';
-            el.style.opacity = '1';
-            el.style.pointerEvents = 'auto';
-          } catch (err) { console.error('openTvMusicModal error:', err); }
-        };
-
-        window.closeTvMusicModal = function () {
-          try {
-            var el = document.getElementById('tvMusicModal');
-            if (!el) return;
-            el.classList.remove('open');
-            el.style.display = 'none';
-            el.style.pointerEvents = 'none';
-          } catch (err) { console.error('closeTvMusicModal error:', err); }
-        };
-
-        window.selectTvChannel = function (chNum) {
-          try {
-            stopAllTvAudio();
-            tvState.channel = Math.max(1, Math.min(4, Number(chNum) || 1));
-            saveTvPrefs();
-            startCurrentTvChannel();
-          } catch (err) { console.error('selectTvChannel error:', err); }
-        };
-
-        window.stepTvChannel = function (dir) {
-          try {
-            var next = ((tvState.channel - 1 + dir + 4) % 4) + 1;
-            window.selectTvChannel(next);
-          } catch (err) { console.error('stepTvChannel error:', err); }
-        };
-
-        window.toggleTvPlayback = function () {
-          try {
-            if (tvState.playing) {
-              tvState.playing = false;
-              stopAllTvAudio();
-              updateTvModalUI();
-            } else {
-              startCurrentTvChannel();
-            }
-          } catch (err) { console.error('toggleTvPlayback error:', err); }
-        };
-
-        window.setTvVolume = function (val) {
-          try {
-            tvState.volume = Math.max(0, Math.min(100, Number(val) || 0));
-            tvAudioEl.volume = tvState.volume / 100;
-            saveTvPrefs();
-            updateTvModalUI();
-          } catch (err) { console.error('setTvVolume error:', err); }
-        };
-
-        var fileInput = document.getElementById('tv-custom-file-input');
-        if (fileInput) {
-          fileInput.addEventListener('change', function (e) {
-            try {
-              var file = e.target && e.target.files && e.target.files[0];
-              if (!file) return;
-              if (tvState.customUrl) URL.revokeObjectURL(tvState.customUrl);
-              tvState.customUrl = URL.createObjectURL(file);
-              tvState.customName = file.name;
-              var nameEl = document.getElementById('tv-custom-file-name');
-              if (nameEl) nameEl.innerText = '🎵 ' + file.name;
-              tvState.channel = 4;
-              startCurrentTvChannel();
-            } catch (err) { console.error('tv file upload error:', err); }
-          });
-        }
-
-        // Also open #tvMusicModal when clicking the Living Room TV on canvas
-        var gc = document.getElementById('game-canvas');
-        if (gc) {
-          gc.addEventListener('dblclick', function (e) {
-            try {
-              if (typeof currentRoom !== 'undefined' && currentRoom !== 'living' && currentRoom !== 'living_room') return;
-              var r = gc.getBoundingClientRect();
-              var x = (e.clientX - r.left) * (1280 / r.width);
-              var y = (e.clientY - r.top) * (720 / r.height);
-              if (x >= 795 && x <= 955 && y >= 135 && y <= 255) {
-                window.openTvMusicModal();
-              }
-            } catch (err) {}
-          });
-        }
-
-        updateTvModalUI();
-      } catch (err) {
-        console.error('TV Music Modal init error:', err);
       }
     })();
   </script>
