@@ -250,6 +250,91 @@
         if (typeof spawnToast === 'function') spawnToast('🧹 Chậu cát sạch bong! +10 Xu & +15 XP!');
       } catch (e) { console.error(e); }
     };
+    // 3. Bathroom Litter Box & Pink Scoop Expanded Hitbox (ONLY visible in bathroom)
+    const bathHitbox = document.createElement('button');
+    bathHitbox.id = 'mlc-bathroom-litter-hitbox';
+    bathHitbox.type = 'button';
+    bathHitbox.title = 'Bấm để sử dụng / xúc dọn chậu cát';
+    bathHitbox.style.cssText = 'position:fixed;display:none;pointer-events:none;z-index:8950;background:transparent;border:none;padding:0;margin:0;cursor:pointer;';
+    bathHitbox.innerHTML = `
+      <span id="mlc-bath-scoop-pill" style="display:none;position:absolute;right:-16px;bottom:-6px;padding:4px 10px;border-radius:999px;background:linear-gradient(135deg,#F472B6,#EC4899);color:#FFF;font-family:inherit;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 4px 10px rgba(236,72,153,0.35);border:1.5px solid #FFF;pointer-events:auto;cursor:pointer;">🧹 Bấm Xúc Dọn (+30 Xu)</span>
+    `;
+    document.body.appendChild(bathHitbox);
+
+    function syncBathroomHitbox() {
+      try {
+        const room = window.currentRoom || ((typeof state !== 'undefined' && state) ? state.currentRoom : 'living');
+        const gc = document.getElementById('game-canvas');
+        if (room !== 'bathroom' || !gc) {
+          bathHitbox.style.display = 'none';
+          bathHitbox.style.pointerEvents = 'none';
+          return;
+        }
+        const rect = gc.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const sx = rect.width / 1280;
+        const sy = rect.height / 700;
+        // Covers entire litter box (175..365, 465..590) including pink scoop & label
+        bathHitbox.style.left = (rect.left + 175 * sx) + 'px';
+        bathHitbox.style.top = (rect.top + 465 * sy) + 'px';
+        bathHitbox.style.width = (190 * sx) + 'px';
+        bathHitbox.style.height = (125 * sy) + 'px';
+        bathHitbox.style.display = 'block';
+        bathHitbox.style.pointerEvents = 'auto';
+
+        const curState = (typeof state !== 'undefined') ? state : window.state;
+        const cat = curState && (typeof curState.getSelectedCat === 'function' ? curState.getSelectedCat() : (curState.cats && curState.cats[0]));
+        const pill = document.getElementById('mlc-bath-scoop-pill');
+        if (pill) {
+          pill.style.display = (cat && cat.litterDirty) ? 'inline-block' : 'none';
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    bathHitbox.onclick = (e) => {
+      try {
+        e.stopPropagation();
+        const curState = (typeof state !== 'undefined') ? state : window.state;
+        const cat = curState && (typeof curState.getSelectedCat === 'function' ? curState.getSelectedCat() : (curState.cats && curState.cats[0]));
+        if (!curState || !cat) return;
+
+        if (cat.litterDirty) {
+          cat.litterDirty = false;
+          cat.mood = Math.min(100, (Number(cat.mood) || 80) + 15);
+          cat.hygiene = Math.min(100, (Number(cat.hygiene) || 80) + 20);
+          if (typeof curState.addCoins === 'function') curState.addCoins(30);
+          if (typeof curState.addHearts === 'function') curState.addHearts(20);
+          setLitterClean(100);
+          if (typeof curState.save === 'function') curState.save();
+          if (typeof invalidateBgCache === 'function') invalidateBgCache();
+          if (typeof updateCurrenciesUI === 'function') updateCurrenciesUI();
+          if (typeof updateHudUI === 'function') updateHudUI();
+          if (typeof sound !== 'undefined' && sound && sound.playCoin) sound.playCoin();
+          if (typeof spawnParticles === 'function') spawnParticles(245, 515, 'sparkle', 8);
+          if (typeof window.MLC_addXP === 'function') window.MLC_addXP(15, 'Dọn chậu cát');
+          if (typeof spawnToast === 'function') spawnToast('🧹 Đã xúc dọn sạch chậu cát! (+30 Xu, +20 Tim)');
+        } else {
+          cat.x = 245;
+          cat.y = 515;
+          cat.bladder = 0;
+          cat.litterDirty = true;
+          cat.animState = 'idle';
+          setLitterClean(Math.max(0, getLitterClean() - 25));
+          if (typeof curState.save === 'function') curState.save();
+          if (typeof invalidateBgCache === 'function') invalidateBgCache();
+          if (typeof sound !== 'undefined' && sound && sound.playPop) sound.playPop();
+          if (typeof spawnParticles === 'function') spawnParticles(245, 505, 'puzzle_star', 6);
+          if (typeof window.MLC_addXP === 'function') window.MLC_addXP(10, 'Đi vệ sinh');
+          if (typeof spawnToast === 'function') spawnToast(`🧻 ${cat.name || 'Bé mèo'} đã đi vệ sinh! Bấm vào xẻng/nút hồng để dọn sạch (+30 Xu)!`);
+        }
+        syncBathroomHitbox();
+      } catch (err) { console.error('bathHitbox click error:', err); }
+    };
+
+    syncBathroomHitbox();
+    setInterval(syncBathroomHitbox, 350);
+    window.addEventListener('resize', syncBathroomHitbox);
   } catch (e) {
     console.error('care_interactive.js error:', e);
   }

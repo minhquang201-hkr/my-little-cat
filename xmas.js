@@ -26,6 +26,23 @@
       #xmas-room-canvas {
         z-index: 6;
       }
+      #xmas-fireplace-svg {
+        position: fixed;
+        z-index: 7;
+        pointer-events: none;
+        overflow: visible;
+        display: none;
+      }
+      @keyframes xmas-fire-flicker {
+        0%   { transform: scaleY(0.92) scaleX(0.98); opacity: 0.88; }
+        50%  { transform: scaleY(1.06) scaleX(1.03); opacity: 1; }
+        100% { transform: scaleY(0.96) scaleX(0.97); opacity: 0.92; }
+      }
+      .xmas-flame {
+        transform-box: fill-box;
+        transform-origin: bottom center;
+        animation: xmas-fire-flicker 0.65s ease-in-out infinite alternate;
+      }
       #xmas-noel-btn {
         position: fixed;
         bottom: 92px;
@@ -95,6 +112,52 @@
     roomCanvas.id = 'xmas-room-canvas';
     document.body.appendChild(roomCanvas);
     const rCtx = roomCanvas.getContext('2d');
+
+    // 2b. Living Room Western Fireplace & Chimney SVG Overlay (pointer-events: none)
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const fireplaceSvg = document.createElementNS(svgNS, 'svg');
+    fireplaceSvg.id = 'xmas-fireplace-svg';
+    fireplaceSvg.setAttribute('viewBox', `0 0 ${V_W} ${V_H}`);
+    fireplaceSvg.setAttribute('preserveAspectRatio', 'none');
+    fireplaceSvg.innerHTML = `
+      <g style="pointer-events:none;">
+        <!-- Brick Chimney -->
+        <rect x="975" y="0" width="96" height="280" fill="#B45309" stroke="#78350F" stroke-width="3"/>
+        <line x1="975" y1="45" x2="1071" y2="45" stroke="#92400E" stroke-width="2"/>
+        <line x1="975" y1="90" x2="1071" y2="90" stroke="#92400E" stroke-width="2"/>
+        <line x1="975" y1="135" x2="1071" y2="135" stroke="#92400E" stroke-width="2"/>
+        <line x1="975" y1="180" x2="1071" y2="180" stroke="#92400E" stroke-width="2"/>
+        <line x1="975" y1="225" x2="1071" y2="225" stroke="#92400E" stroke-width="2"/>
+        <!-- Fireplace Body & Wood/Cream Mantel -->
+        <rect x="935" y="280" width="176" height="175" rx="8" fill="#9A3412" stroke="#7C2D12" stroke-width="3"/>
+        <rect x="922" y="268" width="202" height="20" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+        <rect x="925" y="446" width="196" height="16" rx="5" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+        <!-- Firebox Arch & Logs -->
+        <path d="M 970 446 L 970 355 Q 1023 318 1076 355 L 1076 446 Z" fill="#1E1B18" stroke="#78350F" stroke-width="3"/>
+        <rect x="990" y="425" width="66" height="12" rx="5" fill="#78350F"/>
+        <!-- Animated Flickering Fire -->
+        <path class="xmas-flame" d="M 1023 360 Q 1054 395 1044 430 Q 1023 438 1002 430 Q 992 395 1023 360 Z" fill="#F97316"/>
+        <path class="xmas-flame" style="animation-delay:0.25s;" d="M 1023 378 Q 1042 404 1035 430 Q 1023 435 1011 430 Q 1004 404 1023 378 Z" fill="#FACC15"/>
+        <!-- Wreath above mantel -->
+        <circle cx="1023" cy="222" r="24" fill="none" stroke="#15803D" stroke-width="9"/>
+        <circle cx="1023" cy="222" r="24" fill="none" stroke="#22C55E" stroke-width="4"/>
+        <circle cx="1010" cy="204" r="3.5" fill="#EF4444"/>
+        <circle cx="1037" cy="208" r="3.5" fill="#EF4444"/>
+        <circle cx="1023" cy="246" r="5" fill="#DC2626"/>
+        <!-- Red & Green Stockings hanging under mantel -->
+        <g transform="translate(955,288)">
+          <rect x="0" y="0" width="18" height="28" rx="5" fill="#DC2626"/>
+          <rect x="0" y="20" width="26" height="12" rx="6" fill="#DC2626"/>
+          <rect x="-2" y="-2" width="22" height="8" rx="3" fill="#FFFFFF"/>
+        </g>
+        <g transform="translate(1070,288)">
+          <rect x="0" y="0" width="18" height="28" rx="5" fill="#16A34A"/>
+          <rect x="0" y="20" width="26" height="12" rx="6" fill="#16A34A"/>
+          <rect x="-2" y="-2" width="22" height="8" rx="3" fill="#FFFFFF"/>
+        </g>
+      </g>
+    `;
+    document.body.appendChild(fireplaceSvg);
 
     let snowEnabled = localStorage.getItem(SNOW_KEY) !== '0';
     let decorEnabled = localStorage.getItem(DECOR_KEY) !== '0';
@@ -372,12 +435,18 @@
       rCtx.clearRect(0, 0, V_W, V_H);
 
       const room = detectRoom();
+      const isLiving = (room === 'living' || room === 'living_room');
+      fireplaceSvg.style.left = rect.left + 'px';
+      fireplaceSvg.style.top = rect.top + 'px';
+      fireplaceSvg.style.width = rect.width + 'px';
+      fireplaceSvg.style.height = rect.height + 'px';
+      fireplaceSvg.style.display = (decorEnabled && isLiving) ? 'block' : 'none';
 
       if (decorEnabled) {
-        if (room === 'living') {
+        if (isLiving) {
           drawLightsString(rCtx, 12, ['#FACC15', '#EF4444', '#FACC15', '#EF4444'], t);
           drawWreath(rCtx, 140, 120, 24);
-          drawBigChristmasTree(rCtx, 1140, 520, t);
+          drawBigChristmasTree(rCtx, 1185, 462, t);
         } else if (room === 'bedroom') {
           drawLightsString(rCtx, 12, ['#FDBA74', '#FACC15', '#FDE68A'], t);
           drawStocking(rCtx, 110, 110, -0.08 + Math.sin(t * 2) * 0.04);
@@ -544,6 +613,8 @@
       try {
         snowCanvas.style.display = snowEnabled ? 'block' : 'none';
         roomCanvas.style.display = (decorEnabled || outfitEnabled) ? 'block' : 'none';
+        const curR = detectRoom();
+        fireplaceSvg.style.display = (decorEnabled && (curR === 'living' || curR === 'living_room')) ? 'block' : 'none';
         if ((snowEnabled || decorEnabled || outfitEnabled) && !animRafId && !document.hidden) {
           animRafId = requestAnimationFrame(tickAll);
         }

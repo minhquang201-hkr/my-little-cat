@@ -760,5 +760,10 @@ def serve_minigames_js():
     return FileResponse(os.path.join(BASE_DIR, "minigames.js"), media_type="application/javascript")
 
 
+@app.get("/arcade_extra.js")
+def serve_arcade_extra_js():
+    return FileResponse(os.path.join(BASE_DIR, "arcade_extra.js"), media_type="application/javascript")
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
