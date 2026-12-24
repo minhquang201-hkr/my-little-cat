@@ -4841,9 +4841,9 @@
           }
         }
 
-        if (!window.isLoopRunning && typeof gameLoop === 'function') {
+        if (!mainRafId && !window.isLoopRunning && typeof gameLoop === 'function') {
           window.isLoopRunning = true;
-          requestAnimationFrame(gameLoop);
+          mainRafId = requestAnimationFrame(gameLoop);
         }
       } catch (e) {
         console.error('handleToggleOwner error:', e);
@@ -12038,7 +12038,6 @@
         const cfg = window.gameConfig || DEFAULT_GAME_CONFIG;
         const targetFps = cfg.targetFPS || 60;
         if (targetFps === 30 && (timestamp - lastRenderTimestamp) < (1000 / 30 - 1.5)) {
-          mainRafId = requestAnimationFrame(gameLoop);
           return;
         }
         lastRenderTimestamp = timestamp;
@@ -17354,6 +17353,7 @@
     updateHudUI();
     updateQuestBadgeUI();
   </script>
+  <button type="button" onclick="window.location.href='start.html';" title="Về trang chủ" style="position:fixed;top:12px;right:12px;z-index:9000;padding:6px 12px;border-radius:999px;border:1.5px solid #FBCFE8;background:rgba(255,253,249,0.95);color:#9D174D;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.08);">🏠 Trang chủ</button>
 </body>
 
 </html>
