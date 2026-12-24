@@ -725,5 +725,30 @@ def complete_minigame(req: MinigameCompleteRequest):
         }
 
 
+@app.get("/start.html")
+def serve_start_html():
+    return FileResponse(os.path.join(BASE_DIR, "start.html"), media_type="text/html")
+
+
+@app.get("/index.html")
+def serve_index_html():
+    return FileResponse(os.path.join(BASE_DIR, "index.html"), media_type="text/html")
+
+
+@app.get("/start_screen.js")
+def serve_start_screen_js():
+    return FileResponse(os.path.join(BASE_DIR, "start_screen.js"), media_type="application/javascript")
+
+
+@app.get("/xmas.js")
+def serve_xmas_js():
+    return FileResponse(os.path.join(BASE_DIR, "xmas.js"), media_type="application/javascript")
+
+
+@app.get("/growth.js")
+def serve_growth_js():
+    return FileResponse(os.path.join(BASE_DIR, "growth.js"), media_type="application/javascript")
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
