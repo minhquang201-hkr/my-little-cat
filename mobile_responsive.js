@@ -8,8 +8,14 @@
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
     style.textContent = `
-      /* 1. Điện thoại (chung & màn hình dọc < 768px) */
-      @media (max-width: 767px) {
+      html, body {
+        max-width: 100vw;
+        overflow-x: hidden;
+        box-sizing: border-box;
+      }
+
+      /* 1. Điện thoại màn hình dọc (<= 768px, portrait) */
+      @media (max-width: 768px) and (orientation: portrait) {
         html,
         body,
         #app,
@@ -24,22 +30,23 @@
           box-sizing: border-box !important;
         }
 
-        #game-canvas {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          height: auto !important;
-          max-height: 62vh !important;
-          object-fit: contain !important;
+        body {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          gap: 6px !important;
+          padding-bottom: calc(68px + env(safe-area-inset-bottom)) !important;
         }
 
+        /* Hàng 1: Thanh chọn phòng */
         #top-bar {
+          position: relative !important;
           min-width: 0 !important;
           width: 100% !important;
           max-width: 100vw !important;
           flex-wrap: wrap !important;
           padding: 6px 8px !important;
-          gap: 6px !important;
+          gap: 5px !important;
           justify-content: space-between !important;
         }
 
@@ -54,18 +61,19 @@
           max-width: 100% !important;
           display: flex !important;
           flex-wrap: nowrap !important;
-          overflow-x: auto !important;
-          gap: 6px !important;
+          justify-content: space-between !important;
+          gap: 4px !important;
           padding: 2px 0 !important;
-          -webkit-overflow-scrolling: touch;
         }
 
         .room-tab-btn {
-          flex: 0 0 auto !important;
-          min-height: 36px !important;
-          padding: 6px 11px !important;
-          font-size: 11.5px !important;
+          flex: 1 1 0 !important;
+          min-width: 0 !important;
+          min-height: 34px !important;
+          padding: 5px 6px !important;
+          font-size: 11px !important;
           white-space: nowrap !important;
+          text-align: center !important;
         }
 
         .currencies-group {
@@ -78,9 +86,76 @@
           font-size: 11px !important;
         }
 
+        /* Hàng 2: Khung cảnh phòng game */
+        #game-canvas {
+          position: relative !important;
+          min-width: 0 !important;
+          width: 100% !important;
+          max-width: 100vw !important;
+          height: auto !important;
+          margin: 0 auto !important;
+          object-fit: contain !important;
+        }
+
+        /* Hàng 3: Tách gọn các cụm HUD phụ bên dưới canvas, không chồng chéo */
+        #cat-hud {
+          position: static !important;
+          width: calc(100% - 16px) !important;
+          max-width: 100% !important;
+          margin: 4px auto !important;
+          transform: none !important;
+        }
+
+        #toy-toolbar {
+          position: static !important;
+          width: calc(100% - 16px) !important;
+          max-width: 100% !important;
+          margin: 2px auto !important;
+          display: flex !important;
+          flex-wrap: wrap !important;
+          justify-content: center !important;
+          gap: 6px !important;
+          transform: none !important;
+        }
+
+        #mlc-growth-badge,
+        #mlc-dq-btn,
+        #mlc-juice-sfx-btn,
+        #mlc-care-litter-btn,
+        #mlc-care-food-btn {
+          position: static !important;
+          display: inline-flex !important;
+          margin: 3px 4px !important;
+          transform: none !important;
+          min-height: 34px !important;
+          align-items: center !important;
+        }
+
+        /* Phòng Ngủ: thu nhỏ đồng hồ & nút Tắt đèn về góc trên phải */
+        #mlc-bedroom-clock,
+        #mlc-lamp-btn {
+          transform: scale(0.75) !important;
+          transform-origin: top right !important;
+        }
+
+        #mlc-tv-btn,
+        #mlc-painting-btn {
+          max-width: calc(100vw - 16px) !important;
+          min-height: 34px !important;
+          padding: 4px 9px !important;
+          font-size: 11px !important;
+          white-space: nowrap !important;
+        }
+
+        /* Hàng 4: Thanh hành động ghim gọn ở đáy */
         footer,
         #bottom-dock,
         .bottom-dock {
+          position: fixed !important;
+          left: 0 !important;
+          right: 0 !important;
+          bottom: 0 !important;
+          z-index: 900 !important;
           min-width: 0 !important;
           width: 100% !important;
           max-width: 100vw !important;
@@ -101,29 +176,14 @@
 
         .action-btn {
           flex: 0 0 auto !important;
-          min-width: 58px !important;
-          min-height: 44px !important;
-          padding: 5px 8px !important;
-          font-size: 10.5px !important;
+          min-width: 56px !important;
+          min-height: 42px !important;
+          padding: 4px 7px !important;
+          font-size: 10px !important;
         }
 
         .action-btn .btn-emoji {
-          font-size: 17px !important;
-        }
-
-        #mlc-tv-btn,
-        #mlc-painting-btn,
-        #mlc-lamp-btn {
-          max-width: calc(100vw - 16px) !important;
-          min-height: 36px !important;
-          padding: 5px 10px !important;
-          font-size: 11px !important;
-          white-space: nowrap !important;
-        }
-
-        #mlc-bedroom-clock {
-          max-width: calc(100vw - 16px) !important;
-          padding: 4px 9px !important;
+          font-size: 16px !important;
         }
 
         .modal-box {
@@ -163,9 +223,18 @@
       /* 2. Điện thoại xoay ngang (Landscape, max-height: 550px) */
       @media (orientation: landscape) and (max-height: 550px) {
         html,
-        body {
+        body,
+        #app,
+        .game-container,
+        #stage-wrap,
+        #game-stage,
+        main {
+          min-width: 0 !important;
+          width: 100% !important;
           max-width: 100vw !important;
+          max-height: 100dvh !important;
           overflow-x: hidden !important;
+          box-sizing: border-box !important;
         }
 
         #top-bar {
@@ -202,10 +271,11 @@
         }
 
         #game-canvas {
+          min-width: 0 !important;
           width: auto !important;
           max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
           height: auto !important;
-          max-height: calc(100vh - 90px) !important;
+          max-height: calc(100dvh - 86px) !important;
           margin: 0 auto !important;
           display: block !important;
           object-fit: contain !important;
@@ -238,8 +308,8 @@
         }
       }
 
-      /* 3. iPad / Máy tính bảng (768px <= width <= 1180px) */
-      @media (min-width: 768px) and (max-width: 1180px) {
+      /* 3. iPad / Máy tính bảng (768px <= width <= 1024px) */
+      @media (min-width: 768px) and (max-width: 1024px) {
         html,
         body,
         #app,
