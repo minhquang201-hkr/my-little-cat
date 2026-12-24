@@ -750,5 +750,15 @@ def serve_growth_js():
     return FileResponse(os.path.join(BASE_DIR, "growth.js"), media_type="application/javascript")
 
 
+@app.get("/care_interactive.js")
+def serve_care_interactive_js():
+    return FileResponse(os.path.join(BASE_DIR, "care_interactive.js"), media_type="application/javascript")
+
+
+@app.get("/minigames.js")
+def serve_minigames_js():
+    return FileResponse(os.path.join(BASE_DIR, "minigames.js"), media_type="application/javascript")
+
+
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
