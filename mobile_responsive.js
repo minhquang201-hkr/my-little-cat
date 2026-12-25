@@ -3,293 +3,110 @@
     if (window.__mlcMobileResponsiveInitialized) return;
     window.__mlcMobileResponsiveInitialized = true;
 
-    console.log('[mobile_responsive] active, width =', window.innerWidth);
+    const BASE_WIDTH = 1366;
+    const BASE_HEIGHT = 768;
+
+    let isApplyingScale = false;
+    let scaleDebounceTimer = null;
+    let lastScaleKey = '';
 
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
     style.textContent = `
-      /* 1. Điện thoại (chung & màn hình dọc < 768px) */
-      @media (max-width: 767px) {
-        html,
-        body,
-        #app,
-        .game-container,
-        #stage-wrap,
-        #game-stage,
-        main {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          overflow-x: hidden !important;
-          box-sizing: border-box !important;
-        }
-
-        #game-canvas {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          height: auto !important;
-          max-height: 62vh !important;
-          object-fit: contain !important;
-        }
-
-        #top-bar {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          flex-wrap: wrap !important;
-          padding: 6px 8px !important;
-          gap: 6px !important;
-          justify-content: space-between !important;
-        }
-
-        .brand-group .brand-title {
-          font-size: 13px !important;
-        }
-
-        #room-switcher-nav,
-        .room-nav-bar {
-          order: 3;
-          width: 100% !important;
-          max-width: 100% !important;
-          display: flex !important;
-          flex-wrap: nowrap !important;
-          overflow-x: auto !important;
-          gap: 6px !important;
-          padding: 2px 0 !important;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .room-tab-btn {
-          flex: 0 0 auto !important;
-          min-height: 36px !important;
-          padding: 6px 11px !important;
-          font-size: 11.5px !important;
-          white-space: nowrap !important;
-        }
-
-        .currencies-group {
-          gap: 4px !important;
-          flex-wrap: wrap !important;
-        }
-
-        .currency-pill {
-          padding: 3px 7px !important;
-          font-size: 11px !important;
-        }
-
-        footer,
-        #bottom-dock,
-        .bottom-dock {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
-          overflow-x: auto !important;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .action-dock,
-        .dock-scroll,
-        .actions-row {
-          display: flex !important;
-          flex-wrap: nowrap !important;
-          gap: 6px !important;
-          width: max-content !important;
-          min-width: 100% !important;
-        }
-
-        .action-btn {
-          flex: 0 0 auto !important;
-          min-width: 58px !important;
-          min-height: 44px !important;
-          padding: 5px 8px !important;
-          font-size: 10.5px !important;
-        }
-
-        .action-btn .btn-emoji {
-          font-size: 17px !important;
-        }
-
-        #mlc-tv-btn,
-        #mlc-painting-btn,
-        #mlc-lamp-btn {
-          max-width: calc(100vw - 16px) !important;
-          min-height: 36px !important;
-          padding: 5px 10px !important;
-          font-size: 11px !important;
-          white-space: nowrap !important;
-        }
-
-        #mlc-bedroom-clock {
-          max-width: calc(100vw - 16px) !important;
-          padding: 4px 9px !important;
-        }
-
-        .modal-box {
-          width: 96vw !important;
-          max-width: 96vw !important;
-          max-height: 90vh !important;
-        }
-
-        .mlc-cafe-shell {
-          width: 98vw !important;
-          max-width: 98vw !important;
-          border-radius: 18px !important;
-        }
-
-        .mlc-cafe-stage {
-          width: 100% !important;
-          height: auto !important;
-          min-height: 210px !important;
-        }
-
-        .mlc-spot20-grid {
-          grid-template-columns: 1fr !important;
-        }
-
-        .mlc-spot20-canvas-box {
-          width: 100% !important;
-          max-width: 340px !important;
-          margin: 0 auto !important;
-        }
-
-        .mlc-spot20-btn,
-        .mlc-spot20-lvl-btn {
-          min-height: 36px !important;
-        }
+      /* Toàn bộ CSS mobile cách ly hoàn toàn dưới body.is-mobile-view / html.mlc-scaled-view */
+      html.mlc-scaled-view {
+        width: 100vw !important;
+        height: 100dvh !important;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        background: #FDF8F0 !important;
+        touch-action: manipulation !important;
+        overscroll-behavior: none !important;
+      }
+      body.is-mobile-view.mlc-scaled-body {
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        touch-action: manipulation !important;
+        will-change: transform;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      body.is-mobile-view,
+      body.is-mobile-view button,
+      body.is-mobile-view canvas {
+        -webkit-tap-highlight-color: transparent !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        touch-action: manipulation !important;
+      }
+      body.is-mobile-view *,
+      body.is-mobile-view .dock-pill-bar,
+      body.is-mobile-view .modal-backdrop,
+      body.is-mobile-view #cat-hud {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      body.is-mobile-view #xmas-snow-canvas {
+        display: none !important;
       }
 
-      /* 2. Điện thoại xoay ngang (Landscape, max-height: 550px) */
-      @media (orientation: landscape) and (max-height: 550px) {
-        html,
-        body {
-          max-width: 100vw !important;
-          overflow-x: hidden !important;
-        }
-
-        #top-bar {
-          padding: 3px calc(10px + env(safe-area-inset-right)) 3px calc(10px + env(safe-area-inset-left)) !important;
-          gap: 4px !important;
-          flex-wrap: nowrap !important;
-          align-items: center !important;
-        }
-
-        .brand-group .brand-title {
-          font-size: 12px !important;
-        }
-
-        #room-switcher-nav,
-        .room-nav-bar {
-          order: 0 !important;
-          width: auto !important;
-          max-width: 48vw !important;
-          flex-wrap: nowrap !important;
-          overflow-x: auto !important;
-          gap: 4px !important;
-        }
-
-        .room-tab-btn {
-          min-height: 28px !important;
-          padding: 3px 8px !important;
-          font-size: 10.5px !important;
-          white-space: nowrap !important;
-        }
-
-        .currency-pill {
-          padding: 2px 6px !important;
-          font-size: 10.5px !important;
-        }
-
-        #game-canvas {
-          width: auto !important;
-          max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) !important;
-          height: auto !important;
-          max-height: calc(100vh - 90px) !important;
-          margin: 0 auto !important;
-          display: block !important;
-          object-fit: contain !important;
-        }
-
-        footer,
-        #bottom-dock,
-        .bottom-dock {
-          padding: 3px calc(10px + env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)) !important;
-          overflow-x: auto !important;
-        }
-
-        .action-btn {
-          min-width: 50px !important;
-          min-height: 32px !important;
-          padding: 2px 6px !important;
-          font-size: 9.5px !important;
-        }
-
-        .action-btn .btn-emoji {
-          font-size: 14px !important;
-        }
-
-        .mlc-spot20-grid {
-          grid-template-columns: 1fr 1fr !important;
-        }
-
-        .mlc-spot20-canvas-box {
-          max-width: 220px !important;
-        }
+      /* Giữ thanh chuyển phòng & nút mũi tên < / > luôn bấm được trên mobile */
+      body.is-mobile-view #top-bar,
+      body.is-mobile-view #room-switcher-nav,
+      body.is-mobile-view .room-tab-btn {
+        z-index: 950 !important;
+        pointer-events: auto !important;
+      }
+      body.is-mobile-view .room-arrow-btn,
+      body.is-mobile-view #btn-room-prev,
+      body.is-mobile-view #btn-room-next {
+        min-width: 42px !important;
+        min-height: 42px !important;
+        width: 42px !important;
+        height: 42px !important;
+        font-size: 20px !important;
+        font-weight: 900 !important;
+        z-index: 960 !important;
+        pointer-events: auto !important;
+        background: rgba(255, 255, 255, 0.96) !important;
+        border: 2px solid #F472B6 !important;
+        color: #9D174D !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
       }
 
-      /* 3. iPad / Máy tính bảng (768px <= width <= 1180px) */
-      @media (min-width: 768px) and (max-width: 1180px) {
-        html,
-        body,
-        #app,
-        .game-container,
-        #stage-wrap,
-        #game-stage,
-        main {
-          min-width: 0 !important;
-          width: 100% !important;
-          max-width: 100vw !important;
-          overflow-x: hidden !important;
-          box-sizing: border-box !important;
-        }
+      /* Thanh hành động đáy đủ chiều cao & nhận click trên mobile */
+      body.is-mobile-view #bottom-dock {
+        overflow: visible !important;
+      }
+      body.is-mobile-view .action-btn {
+        min-height: 62px !important;
+        pointer-events: auto !important;
+        overflow: visible !important;
+      }
 
-        #game-canvas {
-          width: 100% !important;
-          max-width: 100vw !important;
-          height: auto !important;
-          max-height: 74vh !important;
-          object-fit: contain !important;
-        }
-
-        #top-bar {
-          padding: 8px 14px !important;
-          gap: 8px !important;
-          flex-wrap: wrap !important;
-        }
-
-        .room-tab-btn {
-          min-height: 36px !important;
-          padding: 6px 12px !important;
-          font-size: 12px !important;
-          white-space: nowrap !important;
-        }
-
-        footer,
-        #bottom-dock,
-        .bottom-dock {
-          width: 100% !important;
-          max-width: 100vw !important;
-          padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important;
-          overflow-x: auto !important;
-        }
-
-        .action-btn {
-          min-height: 46px !important;
-          padding: 6px 10px !important;
-          font-size: 11.5px !important;
-          white-space: nowrap !important;
-        }
+      /* Modal Khu Vui Chơi & popup trên mobile */
+      body.is-mobile-view .modal-backdrop,
+      body.is-mobile-view #hub-modal,
+      body.is-mobile-view #mlc-cat-cafe-modal {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 100050 !important;
+      }
+      body.is-mobile-view .modal-box,
+      body.is-mobile-view .mlc-cafe-shell {
+        width: 92% !important;
+        max-width: 960px !important;
+        max-height: 92% !important;
+      }
+      body.is-mobile-view .modal-close-btn,
+      body.is-mobile-view #mlc-cafe-back-btn {
+        z-index: 100090 !important;
+        pointer-events: auto !important;
       }
 
       body.mlc-overlay-open #mlc-painting-btn,
@@ -312,6 +129,71 @@
       }
     `;
     document.head.appendChild(style);
+
+    function applyDesktopScale() {
+      if (isApplyingScale) return;
+      isApplyingScale = true;
+      try {
+        // 1. Cách ly tuyệt đối PC
+        if (window.innerWidth >= 1024 && window.innerHeight >= 600) {
+          if (lastScaleKey !== 'pc') {
+            lastScaleKey = 'pc';
+            document.documentElement.classList.remove('mlc-scaled-view');
+            document.body.classList.remove('mlc-scaled-body', 'is-mobile-view');
+            const bStyle = document.body.style;
+            bStyle.setProperty('position', 'static');
+            bStyle.removeProperty('top');
+            bStyle.removeProperty('left');
+            bStyle.removeProperty('width');
+            bStyle.removeProperty('height');
+            bStyle.setProperty('transform', 'none');
+            bStyle.removeProperty('transform-origin');
+            window.__mlcUiScale = 1;
+            window.__mlcRotated = false;
+          }
+          return;
+        }
+
+        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const isPortraitPhone = vw < vh && vw < 768;
+        const scale = isPortraitPhone
+          ? Math.min(vh / BASE_WIDTH, vw / BASE_HEIGHT) * 0.96
+          : Math.min(vw / BASE_WIDTH, vh / BASE_HEIGHT) * 0.96;
+
+        const mode = isPortraitPhone ? 'portrait' : 'landscape';
+        const key = `${mode}|${scale.toFixed(4)}`;
+        if (key === lastScaleKey) return;
+        lastScaleKey = key;
+
+        document.documentElement.classList.add('mlc-scaled-view');
+        document.body.classList.add('mlc-scaled-body', 'is-mobile-view');
+
+        const bStyle = document.body.style;
+        bStyle.setProperty('position', 'fixed', 'important');
+        bStyle.setProperty('top', '50%', 'important');
+        bStyle.setProperty('left', '50%', 'important');
+        bStyle.setProperty('width', `${BASE_WIDTH}px`, 'important');
+        bStyle.setProperty('height', `${BASE_HEIGHT}px`, 'important');
+        bStyle.setProperty('transform-origin', 'center center', 'important');
+
+        if (isPortraitPhone) {
+          bStyle.setProperty('transform', `translate(-50%, -50%) rotate(90deg) scale(${scale.toFixed(4)})`, 'important');
+          window.__mlcRotated = true;
+        } else {
+          bStyle.setProperty('transform', `translate(-50%, -50%) scale(${scale.toFixed(4)})`, 'important');
+          window.__mlcRotated = false;
+        }
+        window.__mlcUiScale = scale;
+      } catch (e) {} finally {
+        isApplyingScale = false;
+      }
+    }
+
+    function scheduleScale() {
+      clearTimeout(scaleDebounceTimer);
+      scaleDebounceTimer = setTimeout(applyDesktopScale, 100);
+    }
 
     function syncOverlayState() {
       try {
@@ -342,29 +224,17 @@
       } catch (e) {}
     }
 
-    let isHandlingViewport = false;
-    let viewportDebounceTimer = null;
-
-    function handleViewportChange() {
-      if (isHandlingViewport) return;
-      isHandlingViewport = true;
-      try {
-        console.log('[mobile_responsive] active, width =', window.innerWidth);
-        syncOverlayState();
-      } catch (e) {} finally {
-        isHandlingViewport = false;
-      }
-    }
-
-    function scheduleViewportChange() {
-      clearTimeout(viewportDebounceTimer);
-      viewportDebounceTimer = setTimeout(handleViewportChange, 100);
-    }
-
+    applyDesktopScale();
+    setTimeout(applyDesktopScale, 200);
     syncOverlayState();
     setInterval(syncOverlayState, 600);
-    window.addEventListener('resize', scheduleViewportChange);
-    window.addEventListener('orientationchange', scheduleViewportChange);
+    window.addEventListener('DOMContentLoaded', scheduleScale);
+    window.addEventListener('load', scheduleScale);
+    window.addEventListener('resize', scheduleScale);
+    window.addEventListener('orientationchange', scheduleScale);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleScale);
+    }
   } catch (e) {
     console.error('[mobile_responsive]', e);
   }
