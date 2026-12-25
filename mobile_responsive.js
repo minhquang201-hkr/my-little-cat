@@ -342,20 +342,29 @@
       } catch (e) {}
     }
 
+    let isHandlingViewport = false;
+    let viewportDebounceTimer = null;
+
     function handleViewportChange() {
+      if (isHandlingViewport) return;
+      isHandlingViewport = true;
       try {
         console.log('[mobile_responsive] active, width =', window.innerWidth);
         syncOverlayState();
-      } catch (e) {}
+      } catch (e) {} finally {
+        isHandlingViewport = false;
+      }
+    }
+
+    function scheduleViewportChange() {
+      clearTimeout(viewportDebounceTimer);
+      viewportDebounceTimer = setTimeout(handleViewportChange, 100);
     }
 
     syncOverlayState();
-    setInterval(syncOverlayState, 200);
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('orientationchange', () => {
-      handleViewportChange();
-      setTimeout(handleViewportChange, 150);
-    });
+    setInterval(syncOverlayState, 600);
+    window.addEventListener('resize', scheduleViewportChange);
+    window.addEventListener('orientationchange', scheduleViewportChange);
   } catch (e) {
     console.error('[mobile_responsive]', e);
   }
