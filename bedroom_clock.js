@@ -145,7 +145,9 @@
       try {
         localStorage.setItem(FMT_KEY, String(is24h));
       } catch (err) {}
-      updateClockText();
+      hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
+    updateClockText();
     });
 
     function getActiveRoom() {
@@ -193,7 +195,6 @@
 
     function syncClockUI() {
       try {
-        hookRoomSwitch();
         const room = getActiveRoom();
         const isBedroom = room === 'bedroom' || room === 'bed';
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
@@ -221,6 +222,8 @@
       } catch (e) {}
     }
 
+    hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     updateClockText();
     syncClockUI();
     setInterval(updateClockText, 1000);

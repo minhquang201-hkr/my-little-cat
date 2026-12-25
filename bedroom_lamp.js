@@ -151,7 +151,9 @@
           try { gs.save(); } catch (err) {}
         }
       }
-      updateLampVisuals();
+      hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
+    updateLampVisuals();
       syncLampUI();
     }
 
@@ -208,7 +210,6 @@
 
     function syncLampUI() {
       try {
-        hookRoomSwitch();
         const room = getActiveRoom();
         const isBedroom = room === 'bedroom' || room === 'bed';
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
@@ -265,6 +266,8 @@
       } catch (e) {}
     }
 
+    hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     updateLampVisuals();
     syncLampUI();
     window.addEventListener('resize', syncLampUI);

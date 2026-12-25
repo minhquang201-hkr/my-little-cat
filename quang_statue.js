@@ -418,7 +418,7 @@
           spot.style.display = 'none';
           return;
         }
-        const rect = canvas.getBoundingClientRect();
+        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(canvas) : canvas.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) {
           spot.style.display = 'none';
           return;

@@ -193,7 +193,9 @@
         stopShower();
       }, 4000);
 
-      syncShowerUI();
+      hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
+    syncShowerUI();
     }
 
     function toggleShower() {
@@ -293,7 +295,6 @@
 
     function syncShowerUI() {
       try {
-        hookRoomSwitch();
         const room = getActiveRoom();
         const isBath = room === 'bathroom' || room === 'bath';
         const overlayOpen = document.body.classList.contains('mlc-overlay-open');
@@ -352,6 +353,8 @@
       } catch (e) {}
     }
 
+    hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     syncShowerUI();
     window.addEventListener('resize', syncShowerUI);
     setInterval(syncShowerUI, 250);

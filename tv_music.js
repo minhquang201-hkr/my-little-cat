@@ -333,7 +333,7 @@
           tvHotspot.style.pointerEvents = 'none';
           return;
         }
-        const rect = gc.getBoundingClientRect();
+        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
         // Positioned right above the Living Room TV (tvX = 875, tvY = 195 -> top at ~112)
         const x = rect.left + (875 * rect.width) / 1280;

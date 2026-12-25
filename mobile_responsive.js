@@ -10,6 +10,26 @@
     let scaleDebounceTimer = null;
     let lastScaleKey = '';
 
+    window.mlcGetRect = function (el) {
+      if (!el) return null;
+      if (!document.body || !document.body.classList.contains('is-mobile-view')) {
+        return el.getBoundingClientRect();
+      }
+      let left = 0;
+      let top = 0;
+      let cur = el;
+      let guard = 0;
+      while (cur && cur !== document.body && cur !== document.documentElement && guard < 40) {
+        left += cur.offsetLeft || 0;
+        top += cur.offsetTop || 0;
+        cur = cur.offsetParent;
+        guard += 1;
+      }
+      const width = el.offsetWidth || el.clientWidth || 0;
+      const height = el.offsetHeight || el.clientHeight || 0;
+      return { left, top, right: left + width, bottom: top + height, width, height };
+    };
+
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
     style.textContent = `
@@ -85,6 +105,28 @@
         min-height: 62px !important;
         pointer-events: auto !important;
         overflow: visible !important;
+      }
+
+      /* Khay Cho ăn trên mobile: tự xuống dòng gọn để thấy ngay Đùi gà, đồng thời cho cuộn mượt */
+      body.is-mobile-view #mlc-feed-tray {
+        width: 92% !important;
+        max-width: 720px !important;
+        z-index: 100060 !important;
+        pointer-events: auto !important;
+      }
+      body.is-mobile-view .mlc-feed-list {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        overflow-x: auto !important;
+        overflow-y: auto !important;
+        max-height: 220px !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-x pan-y !important;
+        gap: 8px !important;
+      }
+      body.is-mobile-view .mlc-feed-card {
+        pointer-events: auto !important;
       }
 
       /* Modal Khu Vui Chơi & popup trên mobile */
@@ -192,7 +234,7 @@
 
     function scheduleScale() {
       clearTimeout(scaleDebounceTimer);
-      scaleDebounceTimer = setTimeout(applyDesktopScale, 100);
+      scaleDebounceTimer = setTimeout(applyDesktopScale, 120);
     }
 
     function syncOverlayState() {
