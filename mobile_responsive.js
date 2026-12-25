@@ -3,8 +3,8 @@
     if (window.__mlcMobileResponsiveInitialized) return;
     window.__mlcMobileResponsiveInitialized = true;
 
-    const BASE_WIDTH = 1280;
-    const BASE_HEIGHT = 720;
+    const BASE_WIDTH = 1366;
+    const BASE_HEIGHT = 768;
 
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
@@ -12,6 +12,7 @@
       /* Fix PC & general bottom dock label cutoff */
       #bottom-dock {
         padding: 6px 16px 14px 16px !important;
+        overflow: visible !important;
       }
       .dock-pill-bar {
         padding: 7px 14px !important;
@@ -23,6 +24,8 @@
         padding: 6px 8px !important;
         line-height: 1.25 !important;
         white-space: nowrap !important;
+        pointer-events: auto !important;
+        overflow: visible !important;
       }
       .action-btn .btn-emoji {
         margin-bottom: 2px;
@@ -42,6 +45,24 @@
         padding: 0 !important;
         box-sizing: border-box !important;
         touch-action: manipulation !important;
+      }
+
+      /* Nút mũi tên < / > rõ nét & dễ bấm CHỈ trên điện thoại/tablet */
+      body.is-mobile-view .room-arrow-btn,
+      body.is-mobile-view #btn-room-prev,
+      body.is-mobile-view #btn-room-next {
+        min-width: 42px !important;
+        min-height: 42px !important;
+        width: 42px !important;
+        height: 42px !important;
+        font-size: 20px !important;
+        font-weight: 900 !important;
+        z-index: 950 !important;
+        pointer-events: auto !important;
+        background: rgba(255, 255, 255, 0.96) !important;
+        border: 2px solid #F472B6 !important;
+        color: #9D174D !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24) !important;
       }
 
       body.mlc-overlay-open #mlc-painting-btn,
@@ -67,15 +88,15 @@
 
     function applyDesktopScale() {
       try {
-        const vw = Math.min(window.innerWidth || 9999, document.documentElement.clientWidth || 9999);
-        const vh = Math.min(window.innerHeight || 9999, document.documentElement.clientHeight || 9999);
-        const isDesktop = vw >= 1024 && vh >= 600;
+        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const isDesktop = window.innerWidth >= 1024 && window.innerHeight >= 600;
         const isPortraitPhone = vw < vh && vw < 768;
 
         const bStyle = document.body.style;
         if (isDesktop) {
           document.documentElement.classList.remove('mlc-scaled-view');
-          document.body.classList.remove('mlc-scaled-body');
+          document.body.classList.remove('mlc-scaled-body', 'is-mobile-view');
           bStyle.setProperty('position', 'static');
           bStyle.removeProperty('top');
           bStyle.removeProperty('left');
@@ -86,9 +107,9 @@
           window.__mlcUiScale = 1;
           window.__mlcRotated = false;
         } else if (isPortraitPhone) {
-          const scale = Math.min(vh / BASE_WIDTH, vw / BASE_HEIGHT);
+          const scale = Math.min(vh / BASE_WIDTH, vw / BASE_HEIGHT) * 0.96;
           document.documentElement.classList.add('mlc-scaled-view');
-          document.body.classList.add('mlc-scaled-body');
+          document.body.classList.add('mlc-scaled-body', 'is-mobile-view');
           bStyle.setProperty('position', 'fixed', 'important');
           bStyle.setProperty('top', '50%', 'important');
           bStyle.setProperty('left', '50%', 'important');
@@ -99,9 +120,9 @@
           window.__mlcUiScale = scale;
           window.__mlcRotated = true;
         } else {
-          const scale = Math.min(vw / BASE_WIDTH, vh / BASE_HEIGHT);
+          const scale = Math.min(vw / BASE_WIDTH, vh / BASE_HEIGHT) * 0.96;
           document.documentElement.classList.add('mlc-scaled-view');
-          document.body.classList.add('mlc-scaled-body');
+          document.body.classList.add('mlc-scaled-body', 'is-mobile-view');
           bStyle.setProperty('position', 'fixed', 'important');
           bStyle.setProperty('top', '50%', 'important');
           bStyle.setProperty('left', '50%', 'important');
@@ -112,7 +133,7 @@
           window.__mlcUiScale = scale;
           window.__mlcRotated = false;
         }
-        console.log('[mobile_responsive] rotated =', window.__mlcRotated, 'scale =', window.__mlcUiScale, 'viewport =', vw, 'x', vh);
+        console.log('[mobile_responsive] rotated =', window.__mlcRotated, 'scale =', window.__mlcUiScale, 'visualViewport =', Math.round(vw), 'x', Math.round(vh));
       } catch (e) {}
     }
 
@@ -156,6 +177,9 @@
       applyDesktopScale();
       setTimeout(applyDesktopScale, 150);
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', applyDesktopScale);
+    }
   } catch (e) {
     console.error('[mobile_responsive]', e);
   }
