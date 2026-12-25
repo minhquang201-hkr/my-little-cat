@@ -6,6 +6,80 @@
     const BASE_WIDTH = 1366;
     const BASE_HEIGHT = 768;
 
+    // Lưu getter gốc để PC không bị ảnh hưởng 100%
+    const origGetBCR = Element.prototype.getBoundingClientRect;
+    const origClientXDesc = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientX');
+    const origClientYDesc = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientY');
+
+    function getLayoutRectInBody(el) {
+      let left = 0;
+      let top = 0;
+      let cur = el;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        left += cur.offsetLeft || 0;
+        top += cur.offsetTop || 0;
+        cur = cur.offsetParent;
+      }
+      const width = el.offsetWidth || el.clientWidth || 0;
+      const height = el.offsetHeight || el.clientHeight || 0;
+      return {
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+        width,
+        height,
+        x: left,
+        y: top,
+        toJSON() { return this; }
+      };
+    }
+
+    function mapViewportPointToBody(sx, sy) {
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const scale = window.__mlcUiScale || 1;
+      if (window.__mlcRotated) {
+        return {
+          x: BASE_WIDTH / 2 + (sy - vh / 2) / scale,
+          y: BASE_HEIGHT / 2 - (sx - vw / 2) / scale
+        };
+      }
+      return {
+        x: BASE_WIDTH / 2 + (sx - vw / 2) / scale,
+        y: BASE_HEIGHT / 2 + (sy - vh / 2) / scale
+      };
+    }
+
+    Element.prototype.getBoundingClientRect = function () {
+      if (document.body && document.body.classList.contains('is-mobile-view') && this !== document.documentElement) {
+        const rect = getLayoutRectInBody(this);
+        if (rect.width > 0 || rect.height > 0) return rect;
+      }
+      return origGetBCR.call(this);
+    };
+
+    if (origClientXDesc && origClientXDesc.get && origClientYDesc && origClientYDesc.get) {
+      Object.defineProperty(MouseEvent.prototype, 'clientX', {
+        configurable: true,
+        get() {
+          const sx = origClientXDesc.get.call(this);
+          if (!document.body || !document.body.classList.contains('is-mobile-view')) return sx;
+          const sy = origClientYDesc.get.call(this);
+          return mapViewportPointToBody(sx, sy).x;
+        }
+      });
+      Object.defineProperty(MouseEvent.prototype, 'clientY', {
+        configurable: true,
+        get() {
+          const sy = origClientYDesc.get.call(this);
+          if (!document.body || !document.body.classList.contains('is-mobile-view')) return sy;
+          const sx = origClientXDesc.get.call(this);
+          return mapViewportPointToBody(sx, sy).y;
+        }
+      });
+    }
+
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
     style.textContent = `
@@ -47,7 +121,14 @@
         touch-action: manipulation !important;
       }
 
-      /* Nút mũi tên < / > rõ nét & dễ bấm CHỈ trên điện thoại/tablet */
+      /* Giữ thanh chuyển phòng & nút mũi tên < / > luôn nổi và bấm được trên mobile */
+      body.is-mobile-view #top-bar,
+      body.is-mobile-view #room-switcher-nav,
+      body.is-mobile-view .room-tab-btn {
+        z-index: 950 !important;
+        pointer-events: auto !important;
+      }
+
       body.is-mobile-view .room-arrow-btn,
       body.is-mobile-view #btn-room-prev,
       body.is-mobile-view #btn-room-next {
@@ -57,12 +138,43 @@
         height: 42px !important;
         font-size: 20px !important;
         font-weight: 900 !important;
-        z-index: 950 !important;
+        z-index: 960 !important;
         pointer-events: auto !important;
         background: rgba(255, 255, 255, 0.96) !important;
         border: 2px solid #F472B6 !important;
         color: #9D174D !important;
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24) !important;
+      }
+
+      /* Nút chậu cát / thực đơn luôn bấm được */
+      body.is-mobile-view #mlc-bathroom-litter-hitbox,
+      body.is-mobile-view #mlc-bath-scoop-pill,
+      body.is-mobile-view #mlc-care-litter-btn,
+      body.is-mobile-view #mlc-care-food-btn {
+        z-index: 960 !important;
+        pointer-events: auto !important;
+      }
+
+      /* Khu Vui Chơi & các modal không bị thu nhỏ theo vw/vh khi body đang scale */
+      body.is-mobile-view .modal-backdrop,
+      body.is-mobile-view #hub-modal,
+      body.is-mobile-view #mlc-cat-cafe-modal {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        z-index: 100050 !important;
+      }
+      body.is-mobile-view .modal-box,
+      body.is-mobile-view .mlc-cafe-shell {
+        width: 92% !important;
+        max-width: 960px !important;
+        max-height: 92% !important;
+      }
+      body.is-mobile-view .modal-close-btn,
+      body.is-mobile-view #mlc-cafe-back-btn {
+        z-index: 100090 !important;
+        pointer-events: auto !important;
       }
 
       body.mlc-overlay-open #mlc-painting-btn,
@@ -86,8 +198,34 @@
     `;
     document.head.appendChild(style);
 
+    function hookRoomSwitchForScale() {
+      try {
+        if (typeof window.switchRoom === 'function' && !window.switchRoom.__mlcScaleHooked) {
+          const orig = window.switchRoom;
+          const wrapped = function () {
+            const res = orig.apply(this, arguments);
+            setTimeout(applyDesktopScale, 30);
+            return res;
+          };
+          wrapped.__mlcScaleHooked = true;
+          window.switchRoom = wrapped;
+        }
+        if (typeof window.setRoom === 'function' && !window.setRoom.__mlcScaleHooked) {
+          const origSet = window.setRoom;
+          const wrappedSet = function () {
+            const res = origSet.apply(this, arguments);
+            setTimeout(applyDesktopScale, 30);
+            return res;
+          };
+          wrappedSet.__mlcScaleHooked = true;
+          window.setRoom = wrappedSet;
+        }
+      } catch (e) {}
+    }
+
     function applyDesktopScale() {
       try {
+        hookRoomSwitchForScale();
         const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
         const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const isDesktop = window.innerWidth >= 1024 && window.innerHeight >= 600;
@@ -133,7 +271,6 @@
           window.__mlcUiScale = scale;
           window.__mlcRotated = false;
         }
-        console.log('[mobile_responsive] rotated =', window.__mlcRotated, 'scale =', window.__mlcUiScale, 'visualViewport =', Math.round(vw), 'x', Math.round(vh));
       } catch (e) {}
     }
 
