@@ -73,7 +73,7 @@
           btn.style.pointerEvents = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
+        const rect = gc.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) {
           btn.style.display = 'none';
           btn.style.pointerEvents = 'none';
@@ -99,7 +99,7 @@
         }
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
         if (gc) {
-          const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
+          const rect = gc.getBoundingClientRect();
           const cx = rect.left + (670 * rect.width) / 1280;
           const cy = rect.top + (175 * rect.height) / 700;
           gc.dispatchEvent(new PointerEvent('pointerdown', {
@@ -116,7 +116,7 @@
 
     syncPaintingBtn();
     window.addEventListener('resize', syncPaintingBtn);
-    setInterval(syncPaintingBtn, 750);
+    setInterval(syncPaintingBtn, 350);
   } catch (e) {
     console.error('[painting_button]', e);
   }

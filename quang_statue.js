@@ -418,7 +418,7 @@
           spot.style.display = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(canvas) : canvas.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) {
           spot.style.display = 'none';
           return;
@@ -433,7 +433,7 @@
 
     syncStatueSpot();
     window.addEventListener('resize', syncStatueSpot);
-    setInterval(syncStatueSpot, 750);
+    setInterval(syncStatueSpot, 350);
   } catch (e) {
     console.error('[quang_statue]', e);
   }

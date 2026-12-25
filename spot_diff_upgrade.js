@@ -505,13 +505,10 @@
 
     function handleBoxClick(e, box, st, container) {
       if (!isActive) return;
-      const mapped = (typeof window.mlcMapPoint === 'function') ? window.mlcMapPoint(e, box) : null;
-      const rect = mapped ? mapped.rect : box.getBoundingClientRect();
-      if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      const cx = mapped ? mapped.clientX : e.clientX;
-      const cy = mapped ? mapped.clientY : e.clientY;
-      const vx = ((cx - rect.left) / rect.width) * 320;
-      const vy = ((cy - rect.top) / rect.height) * 320;
+      const rect = box.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const vx = ((e.clientX - rect.left) / rect.width) * 320;
+      const vy = ((e.clientY - rect.top) / rect.height) * 320;
 
       const hit = st.diffs.find(d => !foundIds.has(d.id) && Math.hypot(vx - d.x, vy - d.y) <= 26);
       if (hit) {

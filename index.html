@@ -12258,12 +12258,11 @@
 
     canvas.addEventListener('pointerdown', (e) => {
       sound.init();
-      const mapped = (typeof window.mlcMapPoint === 'function') ? window.mlcMapPoint(e, canvas) : null;
-      const rect = mapped ? mapped.rect : (cachedCanvasRect || canvas.getBoundingClientRect());
+      const rect = cachedCanvasRect || canvas.getBoundingClientRect();
       const scaleX = V_WIDTH / rect.width;
       const scaleY = V_HEIGHT / rect.height;
-      const clickX = ((mapped ? mapped.clientX : e.clientX) - rect.left) * scaleX;
-      const clickY = ((mapped ? mapped.clientY : e.clientY) - rect.top) * scaleY;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
 
       // Visit Mode Canvas Interactions (Click neighbor cat to greet, or click floor to walk)
       if (window.visitState && window.visitState.active) {
@@ -12602,6 +12601,14 @@
             state.selectedCatId = anotherCat.uid;
             updateCatSwitcherUI();
             sound.playCoin();
+            return;
+          } else {
+            // Clicked in empty space -> close radial menu
+            state.radialMenu.active = false;
+          }
+        }
+      }
+
       // Check cat click
       let clickedCat = null;
       for (const cat of state.cats) {
@@ -12648,12 +12655,11 @@
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      const mapped = (typeof window.mlcMapPoint === 'function') ? window.mlcMapPoint(e, canvas) : null;
-      const rect = mapped ? mapped.rect : (cachedCanvasRect || canvas.getBoundingClientRect());
+      const rect = cachedCanvasRect || canvas.getBoundingClientRect();
       const scaleX = V_WIDTH / rect.width;
       const scaleY = V_HEIGHT / rect.height;
-      const mx = ((mapped ? mapped.clientX : e.clientX) - rect.left) * scaleX;
-      const my = ((mapped ? mapped.clientY : e.clientY) - rect.top) * scaleY;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
       globalMouseX = mx;
       globalMouseY = my;
       state.pointerPos = { x: mx, y: my };

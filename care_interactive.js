@@ -270,7 +270,7 @@
           bathHitbox.style.pointerEvents = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
+        const rect = gc.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
 
         const sx = rect.width / 1280;
@@ -333,7 +333,7 @@
     };
 
     syncBathroomHitbox();
-    setInterval(syncBathroomHitbox, 750);
+    setInterval(syncBathroomHitbox, 350);
     window.addEventListener('resize', syncBathroomHitbox);
   } catch (e) {
     console.error('care_interactive.js error:', e);

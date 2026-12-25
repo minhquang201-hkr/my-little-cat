@@ -193,6 +193,7 @@
 
     function syncClockUI() {
       try {
+        hookRoomSwitch();
         const room = getActiveRoom();
         const isBedroom = room === 'bedroom' || room === 'bed';
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
@@ -201,7 +202,7 @@
           clockEl.style.pointerEvents = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
+        const rect = gc.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) return;
 
         const sx = rect.width / 1280;
@@ -220,12 +221,10 @@
       } catch (e) {}
     }
 
-    hookRoomSwitch();
-    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     updateClockText();
     syncClockUI();
     setInterval(updateClockText, 1000);
-    setInterval(syncClockUI, 750);
+    setInterval(syncClockUI, 300);
     window.addEventListener('resize', syncClockUI);
   } catch (e) {
     console.error('[bedroom_clock]', e);

@@ -223,13 +223,10 @@
         if (room !== 'bathroom' && room !== 'bath') return;
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
         if (!gc || e.target !== gc) return;
-        const mapped = (typeof window.mlcMapPoint === 'function') ? window.mlcMapPoint(e, gc) : null;
-        const rect = mapped ? mapped.rect : gc.getBoundingClientRect();
-        if (!rect || rect.width < 120 || rect.height < 120) return;
-        const cx = mapped ? mapped.clientX : e.clientX;
-        const cy = mapped ? mapped.clientY : e.clientY;
-        const clickX = ((cx - rect.left) * 1280) / rect.width;
-        const clickY = ((cy - rect.top) * 700) / rect.height;
+        const rect = gc.getBoundingClientRect();
+        if (rect.width < 120 || rect.height < 120) return;
+        const clickX = ((e.clientX - rect.left) * 1280) / rect.width;
+        const clickY = ((e.clientY - rect.top) * 700) / rect.height;
 
         const isRinseBtn = (clickX >= 560 && clickX <= 720 && clickY >= 550 && clickY <= 600);
         const isShowerHead = (clickX >= 610 && clickX <= 670 && clickY >= 130 && clickY <= 185);
@@ -296,6 +293,7 @@
 
     function syncShowerUI() {
       try {
+        hookRoomSwitch();
         const room = getActiveRoom();
         const isBath = room === 'bathroom' || room === 'bath';
         const overlayOpen = document.body.classList.contains('mlc-overlay-open');
@@ -307,7 +305,7 @@
           streamEl.style.display = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
+        const rect = gc.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) return;
 
         const sx = rect.width / 1280;
@@ -354,11 +352,9 @@
       } catch (e) {}
     }
 
-    hookRoomSwitch();
-    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     syncShowerUI();
     window.addEventListener('resize', syncShowerUI);
-    setInterval(syncShowerUI, 750);
+    setInterval(syncShowerUI, 250);
   } catch (e) {
     console.error('[bathroom_shower]', e);
   }

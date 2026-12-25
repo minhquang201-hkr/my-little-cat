@@ -222,7 +222,7 @@
           sofaEl.style.display = 'none';
           return;
         }
-        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(canvas) : canvas.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) {
           sofaEl.style.display = 'none';
           return;
@@ -237,7 +237,7 @@
 
     syncSofaSpot();
     window.addEventListener('resize', syncSofaSpot);
-    setInterval(syncSofaSpot, 750);
+    setInterval(syncSofaSpot, 350);
   } catch (e) {
     console.error('[living_sofa]', e);
   }
