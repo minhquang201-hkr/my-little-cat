@@ -208,7 +208,6 @@
 
     function syncLampUI() {
       try {
-        hookRoomSwitch();
         const room = getActiveRoom();
         const isBedroom = room === 'bedroom' || room === 'bed';
         const gc = document.getElementById('game-canvas') || document.querySelector('canvas');
@@ -222,7 +221,7 @@
           lampBtn.style.pointerEvents = 'none';
           return;
         }
-        const rect = gc.getBoundingClientRect();
+        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) return;
 
         const sx = rect.width / 1280;
@@ -265,10 +264,12 @@
       } catch (e) {}
     }
 
+    hookRoomSwitch();
+    window.addEventListener('DOMContentLoaded', hookRoomSwitch);
     updateLampVisuals();
     syncLampUI();
     window.addEventListener('resize', syncLampUI);
-    setInterval(syncLampUI, 250);
+    setInterval(syncLampUI, 750);
   } catch (e) {
     console.error('[bedroom_lamp]', e);
   }

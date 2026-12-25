@@ -208,7 +208,7 @@
           openBtn.style.pointerEvents = 'none';
           return;
         }
-        const rect = gc.getBoundingClientRect();
+        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
         const x = rect.left + (815 * rect.width) / 1280;
         const y = rect.top + (515 * rect.height) / 700;
@@ -220,7 +220,7 @@
     }
 
     syncBookSpot();
-    setInterval(syncBookSpot, 350);
+    setInterval(syncBookSpot, 750);
     window.addEventListener('resize', syncBookSpot);
 
     const modal = document.createElement('div');

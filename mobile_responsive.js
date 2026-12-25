@@ -6,17 +6,15 @@
     const BASE_WIDTH = 1366;
     const BASE_HEIGHT = 768;
 
-    let isScaling = false;
+    let isApplyingScale = false;
     let scaleDebounceTimer = null;
     let lastScaleKey = '';
-    let inGetBCR = false;
-    let inClientCoord = false;
 
-    const origGetBCR = Element.prototype.getBoundingClientRect;
-    const origClientXDesc = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientX');
-    const origClientYDesc = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientY');
-
-    function getLayoutRectInBody(el) {
+    window.mlcGetRect = function (el) {
+      if (!el) return null;
+      if (!document.body || !document.body.classList.contains('is-mobile-view')) {
+        return el.getBoundingClientRect();
+      }
       let left = 0;
       let top = 0;
       let cur = el;
@@ -29,78 +27,30 @@
       }
       const width = el.offsetWidth || el.clientWidth || 0;
       const height = el.offsetHeight || el.clientHeight || 0;
-      return {
-        left,
-        top,
-        right: left + width,
-        bottom: top + height,
-        width,
-        height,
-        x: left,
-        y: top,
-        toJSON() { return this; }
-      };
-    }
+      return { left, top, right: left + width, bottom: top + height, width, height };
+    };
 
-    function mapViewportPointToBody(sx, sy) {
+    window.mlcMapPoint = function (e, el) {
+      if (!document.body || !document.body.classList.contains('is-mobile-view')) {
+        return null;
+      }
       const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const scale = window.__mlcUiScale || 1;
-      if (window.__mlcRotated) {
-        return {
-          x: BASE_WIDTH / 2 + (sy - vh / 2) / scale,
-          y: BASE_HEIGHT / 2 - (sx - vw / 2) / scale
-        };
-      }
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const bx = window.__mlcRotated
+        ? (BASE_WIDTH / 2 + (sy - vh / 2) / scale)
+        : (BASE_WIDTH / 2 + (sx - vw / 2) / scale);
+      const by = window.__mlcRotated
+        ? (BASE_HEIGHT / 2 - (sx - vw / 2) / scale)
+        : (BASE_HEIGHT / 2 + (sy - vh / 2) / scale);
       return {
-        x: BASE_WIDTH / 2 + (sx - vw / 2) / scale,
-        y: BASE_HEIGHT / 2 + (sy - vh / 2) / scale
+        clientX: bx,
+        clientY: by,
+        rect: el ? window.mlcGetRect(el) : null
       };
-    }
-
-    Element.prototype.getBoundingClientRect = function () {
-      if (!inGetBCR && document.body && document.body.classList.contains('is-mobile-view') && this !== document.documentElement) {
-        inGetBCR = true;
-        try {
-          const rect = getLayoutRectInBody(this);
-          if (rect.width > 0 || rect.height > 0) return rect;
-        } finally {
-          inGetBCR = false;
-        }
-      }
-      return origGetBCR.call(this);
     };
-
-    if (origClientXDesc && origClientXDesc.get && origClientYDesc && origClientYDesc.get) {
-      Object.defineProperty(MouseEvent.prototype, 'clientX', {
-        configurable: true,
-        get() {
-          const sx = origClientXDesc.get.call(this);
-          if (inClientCoord || !document.body || !document.body.classList.contains('is-mobile-view')) return sx;
-          inClientCoord = true;
-          try {
-            const sy = origClientYDesc.get.call(this);
-            return mapViewportPointToBody(sx, sy).x;
-          } finally {
-            inClientCoord = false;
-          }
-        }
-      });
-      Object.defineProperty(MouseEvent.prototype, 'clientY', {
-        configurable: true,
-        get() {
-          const sy = origClientYDesc.get.call(this);
-          if (inClientCoord || !document.body || !document.body.classList.contains('is-mobile-view')) return sy;
-          inClientCoord = true;
-          try {
-            const sx = origClientXDesc.get.call(this);
-            return mapViewportPointToBody(sx, sy).y;
-          } finally {
-            inClientCoord = false;
-          }
-        }
-      });
-    }
 
     const style = document.createElement('style');
     style.id = 'mlc-mobile-responsive-style';
@@ -130,6 +80,8 @@
       html.mlc-scaled-view {
         width: 100vw !important;
         height: 100dvh !important;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+        box-sizing: border-box !important;
         overflow: hidden !important;
         background: #FDF8F0 !important;
         touch-action: manipulation !important;
@@ -142,6 +94,18 @@
         box-sizing: border-box !important;
         touch-action: manipulation !important;
         will-change: transform;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+
+      /* Tối ưu mượt & cảm ứng CHỈ trên điện thoại/tablet (tắt blur, select, tap highlight) */
+      body.is-mobile-view,
+      body.is-mobile-view button,
+      body.is-mobile-view canvas {
+        -webkit-tap-highlight-color: transparent !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        touch-action: manipulation !important;
       }
 
       /* Tối ưu mượt CHỈ trên điện thoại/tablet (tắt blur & animation nặng) */
@@ -249,36 +213,10 @@
       scaleDebounceTimer = setTimeout(applyDesktopScale, 100);
     }
 
-    function hookRoomSwitchForScale() {
-      try {
-        if (typeof window.switchRoom === 'function' && !window.switchRoom.__mlcScaleHooked) {
-          const orig = window.switchRoom;
-          const wrapped = function () {
-            const res = orig.apply(this, arguments);
-            scheduleScale();
-            return res;
-          };
-          wrapped.__mlcScaleHooked = true;
-          window.switchRoom = wrapped;
-        }
-        if (typeof window.setRoom === 'function' && window.setRoom !== window.switchRoom && !window.setRoom.__mlcScaleHooked) {
-          const origSet = window.setRoom;
-          const wrappedSet = function () {
-            const res = origSet.apply(this, arguments);
-            scheduleScale();
-            return res;
-          };
-          wrappedSet.__mlcScaleHooked = true;
-          window.setRoom = wrappedSet;
-        }
-      } catch (e) {}
-    }
-
     function applyDesktopScale() {
-      if (isScaling) return;
-      isScaling = true;
+      if (isApplyingScale) return;
+      isApplyingScale = true;
       try {
-        hookRoomSwitchForScale();
         const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
         const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const isDesktop = window.innerWidth >= 1024 && window.innerHeight >= 600;
@@ -333,7 +271,7 @@
           window.__mlcRotated = false;
         }
       } catch (e) {} finally {
-        isScaling = false;
+        isApplyingScale = false;
       }
     }
 
@@ -369,7 +307,7 @@
     applyDesktopScale();
     setTimeout(applyDesktopScale, 200);
     syncOverlayState();
-    setInterval(syncOverlayState, 250);
+    setInterval(syncOverlayState, 600);
     window.addEventListener('DOMContentLoaded', scheduleScale);
     window.addEventListener('load', scheduleScale);
     window.addEventListener('resize', scheduleScale);

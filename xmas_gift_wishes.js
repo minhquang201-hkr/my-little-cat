@@ -494,7 +494,7 @@
           giftEl.style.pointerEvents = 'none';
           return;
         }
-        const rect = gc.getBoundingClientRect();
+        const rect = (typeof window.mlcGetRect === 'function') ? window.mlcGetRect(gc) : gc.getBoundingClientRect();
         if (rect.width < 120 || rect.height < 120) {
           giftEl.style.display = 'none';
           return;
@@ -511,7 +511,7 @@
 
     syncGiftBox();
     window.addEventListener('resize', syncGiftBox);
-    setInterval(syncGiftBox, 300);
+    setInterval(syncGiftBox, 750);
   } catch (e) {
     console.error('[xmas_gift_wishes]', e);
   }
