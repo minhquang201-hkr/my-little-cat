@@ -9,11 +9,12 @@
         const raw = localStorage.getItem(PROG_KEY);
         const p = raw ? JSON.parse(raw) : {};
         return {
-          xo: Math.max(1, Math.min(12, Number(p.xo) || 1)),
+          xo: Math.max(1, Math.min(20, Number(p.xo) || 1)),
+          xoCleared: Array.isArray(p.xoCleared) ? p.xoCleared : [],
           pika: Math.max(1, Math.min(15, Number(p.pika) || 1))
         };
       } catch (e) {
-        return { xo: 1, pika: 1 };
+        return { xo: 1, xoCleared: [], pika: 1 };
       }
     }
 
@@ -108,23 +109,66 @@
         font-weight: 800;
         cursor: pointer;
       }
+      .mlc-xo-lvgrid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+        margin-bottom: 8px;
+        max-height: 145px;
+        overflow-y: auto;
+        padding: 2px;
+      }
+      .mlc-xo-lvcard {
+        border: 1.5px solid #FBCFE8;
+        background: #FFFDF9;
+        color: #831843;
+        border-radius: 10px;
+        padding: 4px 2px;
+        font-size: 10px;
+        font-weight: 800;
+        cursor: pointer;
+        line-height: 1.2;
+      }
+      .mlc-xo-lvcard.active {
+        background: linear-gradient(135deg, #EC4899, #F43F5E);
+        color: #FFF;
+        border-color: transparent;
+      }
+      .mlc-xo-lvcard.cleared {
+        background: #ECFDF5;
+        border-color: #6EE7B7;
+        color: #065F46;
+      }
+      .mlc-xo-lvcard.locked {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
       .mlc-xo-grid {
         display: grid;
-        gap: 6px;
+        grid-template-columns: repeat(var(--board-size, 3), 1fr);
+        gap: 4px;
         margin: 8px auto;
-        max-width: 260px;
+        width: 100%;
+        max-width: 330px;
       }
       .mlc-xo-cell {
-        aspect-ratio: 1;
-        border-radius: 12px;
+        aspect-ratio: 1 / 1;
+        border-radius: 10px;
         border: 2px solid #FBCFE8;
         background: #FFF8FA;
-        font-size: 26px;
+        font-size: clamp(13px, 3.8vw, 24px);
         font-weight: 900;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: 0;
+        transition: transform 0.1s ease, background 0.15s ease;
+      }
+      .mlc-xo-cell.win {
+        background: #DCFCE7 !important;
+        border-color: #22C55E !important;
+        box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
       }
       .mlc-pika-wrap {
         position: relative;
@@ -182,14 +226,17 @@
         <!-- MENU -->
         <div id="mlc-mgp-menu">
           <p style="margin:0 0 12px;font-size:12.5px;color:#64748B;font-weight:700;">Chọn 1 trong 2 trò chơi trí tuệ để kiếm Xu &amp; XP:</p>
-          <button id="mlc-mgp-pick-xo" type="button" class="mlc-mgp-btn" style="width:100%;padding:12px;background:linear-gradient(135deg,#F472B6,#EC4899);color:#FFF;margin-bottom:10px;font-size:14px;">❌⭕ Cờ X/O (12 Màn • +30 Xu, +15 XP)</button>
+          <button id="mlc-mgp-pick-xo" type="button" class="mlc-mgp-btn" style="width:100%;padding:12px;background:linear-gradient(135deg,#F472B6,#EC4899);color:#FFF;margin-bottom:10px;font-size:14px;">❌⭕ Cờ X/O (20 Màn • Thưởng theo cấp)</button>
           <button id="mlc-mgp-pick-pika" type="button" class="mlc-mgp-btn" style="width:100%;padding:12px;background:linear-gradient(135deg,#38BDF8,#0EA5E9);color:#FFF;font-size:14px;">⚡ Pikachu Nối Hình (15 Màn • +50 Xu, +25 XP)</button>
         </div>
 
-        <!-- GAME 1: X/O -->
+        <!-- GAME 1: X/O (20 MÀN) -->
         <div id="mlc-mgp-xo" style="display:none;">
-          <div id="mlc-xo-lvbar" class="mlc-mgp-lvbar"></div>
-          <div id="mlc-xo-status" style="font-size:13px;font-weight:800;color:#831843;margin-bottom:6px;">Lượt của bạn (❌)</div>
+          <div id="mlc-xo-lvbar" class="mlc-xo-lvgrid"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;font-weight:800;color:#831843;">
+            <span id="mlc-xo-status" style="text-align:left;">Lượt của bạn (❌)</span>
+            <span id="mlc-xo-turn-timer" style="white-space:nowrap;color:#E11D48;"></span>
+          </div>
           <div id="mlc-xo-grid" class="mlc-xo-grid"></div>
           <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
             <button id="mlc-xo-back" type="button" class="mlc-mgp-btn" style="background:#F1F5F9;color:#475569;">← Menu</button>
@@ -225,9 +272,11 @@
     document.body.appendChild(modal);
 
     let pikaTimerId = null;
+    let xoTurnTimerId = null;
 
     function stopTimers() {
       if (pikaTimerId) { clearInterval(pikaTimerId); pikaTimerId = null; }
+      if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
     }
 
     function showSection(sec) {
@@ -236,7 +285,7 @@
       document.getElementById('mlc-mgp-xo').style.display = sec === 'xo' ? 'block' : 'none';
       document.getElementById('mlc-mgp-pika').style.display = sec === 'pika' ? 'block' : 'none';
       document.getElementById('mlc-mgp-title').textContent =
-        sec === 'xo' ? '❌⭕ Cờ X/O (12 Màn)' : (sec === 'pika' ? '⚡ Pikachu Nối Hình (15 Màn)' : '🎮 Trò Chơi Mới');
+        sec === 'xo' ? '❌⭕ Cờ X/O (20 Màn)' : (sec === 'pika' ? '⚡ Pikachu Nối Hình (15 Màn)' : '🎮 Trò Chơi Mới');
     }
 
     function closeModal() {
@@ -264,117 +313,406 @@
       }
     }
 
-    // ==================== GAME 1: CỜ X/O (12 MÀN) ====================
+    // ==================== GAME 1: CỜ X/O (20 MÀN) ====================
+    const LEVELS = [
+      { lv: 1, size: 3, win: 3, ai: 'random', turnTime: 0, coins: 20, xp: 12 },
+      { lv: 2, size: 3, win: 3, ai: 'random', turnTime: 0, coins: 22, xp: 12 },
+      { lv: 3, size: 3, win: 3, ai: 'medium', turnTime: 0, coins: 26, xp: 15 },
+      { lv: 4, size: 3, win: 3, ai: 'medium', turnTime: 0, coins: 28, xp: 15 },
+      { lv: 5, size: 3, win: 3, ai: 'minimax', turnTime: 0, coins: 50, xp: 25, boss: true },
+      { lv: 6, size: 4, win: 3, ai: 'easy_med', turnTime: 0, coins: 32, xp: 18 },
+      { lv: 7, size: 4, win: 3, ai: 'easy_med', turnTime: 0, coins: 34, xp: 18 },
+      { lv: 8, size: 4, win: 4, ai: 'medium', turnTime: 0, coins: 38, xp: 20 },
+      { lv: 9, size: 4, win: 4, ai: 'medium', turnTime: 0, coins: 40, xp: 22 },
+      { lv: 10, size: 4, win: 4, ai: 'ab2', turnTime: 0, coins: 65, xp: 35, boss: true },
+      { lv: 11, size: 5, win: 4, ai: 'medium', turnTime: 0, coins: 45, xp: 24 },
+      { lv: 12, size: 5, win: 4, ai: 'medium', turnTime: 0, coins: 48, xp: 25 },
+      { lv: 13, size: 5, win: 4, ai: 'ab2_fork', turnTime: 0, coins: 54, xp: 28 },
+      { lv: 14, size: 5, win: 4, ai: 'ab2_fork', turnTime: 0, coins: 58, xp: 30 },
+      { lv: 15, size: 5, win: 5, ai: 'ab2_fork', turnTime: 0, coins: 85, xp: 45, boss: true },
+      { lv: 16, size: 6, win: 4, ai: 'ab2_fork', turnTime: 15, coins: 64, xp: 32 },
+      { lv: 17, size: 6, win: 4, ai: 'ab2_fork', turnTime: 15, coins: 68, xp: 35 },
+      { lv: 18, size: 6, win: 5, ai: 'ab3', turnTime: 15, coins: 78, xp: 42 },
+      { lv: 19, size: 6, win: 5, ai: 'ab3', turnTime: 15, coins: 82, xp: 45 },
+      { lv: 20, size: 7, win: 5, ai: 'boss7', turnTime: 12, coins: 120, xp: 65, boss: true }
+    ];
+
     let xoLv = 1;
     let xoBoard = [];
     let xoSize = 3;
     let xoWinLen = 3;
     let xoOver = false;
+    let xoWinCells = [];
+    let xoTurnLeft = 0;
 
-    function checkXoWin(b, size, winLen, sym) {
+    function checkWin(board, row, col, winLen, player) {
+      const size = xoSize;
+      const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+      for (const [dr, dc] of dirs) {
+        const line = [[row, col]];
+        for (let step = 1; step < winLen; step++) {
+          const nr = row + dr * step;
+          const nc = col + dc * step;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size || board[nr * size + nc] !== player) break;
+          line.push([nr, nc]);
+        }
+        for (let step = 1; step < winLen; step++) {
+          const nr = row - dr * step;
+          const nc = col - dc * step;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size || board[nr * size + nc] !== player) break;
+          line.unshift([nr, nc]);
+        }
+        if (line.length >= winLen) return line.slice(0, winLen);
+      }
+      return null;
+    }
+
+    function findAnyWin(board, size, winLen, player) {
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r * size + c] === player) {
+            const w = checkWin(board, r, c, winLen, player);
+            if (w) return w;
+          }
+        }
+      }
+      return null;
+    }
+
+    function getCandidateMoves(board, size, radius) {
+      const set = new Set();
+      let hasPiece = false;
+      for (let i = 0; i < board.length; i++) {
+        if (!board[i]) continue;
+        hasPiece = true;
+        const r = Math.floor(i / size);
+        const c = i % size;
+        for (let dr = -radius; dr <= radius; dr++) {
+          for (let dc = -radius; dc <= radius; dc++) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+              const ni = nr * size + nc;
+              if (!board[ni]) set.add(ni);
+            }
+          }
+        }
+      }
+      if (!hasPiece) return [Math.floor(board.length / 2)];
+      return Array.from(set);
+    }
+
+    function countLineScore(board, size, winLen, sym) {
+      let total = 0;
       const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           for (const [dr, dc] of dirs) {
-            let ok = true;
+            const endR = r + dr * (winLen - 1);
+            const endC = c + dc * (winLen - 1);
+            if (endR < 0 || endR >= size || endC < 0 || endC >= size) continue;
+            let count = 0;
+            let blocked = false;
             for (let k = 0; k < winLen; k++) {
-              const nr = r + dr * k;
-              const nc = c + dc * k;
-              if (nr < 0 || nr >= size || nc < 0 || nc >= size || b[nr * size + nc] !== sym) {
-                ok = false;
-                break;
-              }
+              const v = board[(r + dr * k) * size + (c + dc * k)];
+              if (v === sym) count++;
+              else if (v !== '') { blocked = true; break; }
             }
-            if (ok) return true;
+            if (!blocked && count > 0) {
+              total += Math.pow(10, count);
+            }
           }
         }
       }
-      return false;
+      return total;
+    }
+
+    function evalBoard(board, size, winLen) {
+      return countLineScore(board, size, winLen, 'O') - countLineScore(board, size, winLen, 'X') * 1.1;
+    }
+
+    function minimax3x3(board, isMax, depth) {
+      if (findAnyWin(board, 3, 3, 'O')) return 100 - depth;
+      if (findAnyWin(board, 3, 3, 'X')) return depth - 100;
+      if (board.every(Boolean)) return 0;
+      let best = isMax ? -Infinity : Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (board[i]) continue;
+        board[i] = isMax ? 'O' : 'X';
+        const score = minimax3x3(board, !isMax, depth + 1);
+        board[i] = '';
+        best = isMax ? Math.max(best, score) : Math.min(best, score);
+      }
+      return best;
+    }
+
+    function alphaBeta(board, size, winLen, depth, alpha, beta, isMax, radius) {
+      if (findAnyWin(board, size, winLen, 'O')) return 100000 + depth;
+      if (findAnyWin(board, size, winLen, 'X')) return -100000 - depth;
+      if (depth <= 0) return evalBoard(board, size, winLen);
+      const moves = getCandidateMoves(board, size, radius).slice(0, 12);
+      if (moves.length === 0) return 0;
+      if (isMax) {
+        let v = -Infinity;
+        for (const m of moves) {
+          board[m] = 'O';
+          v = Math.max(v, alphaBeta(board, size, winLen, depth - 1, alpha, beta, false, radius));
+          board[m] = '';
+          alpha = Math.max(alpha, v);
+          if (beta <= alpha) break;
+        }
+        return v;
+      }
+      let v = Infinity;
+      for (const m of moves) {
+        board[m] = 'X';
+        v = Math.min(v, alphaBeta(board, size, winLen, depth - 1, alpha, beta, true, radius));
+        board[m] = '';
+        beta = Math.min(beta, v);
+        if (beta <= alpha) break;
+      }
+      return v;
     }
 
     function xoAiMove() {
-      const empties = [];
-      for (let i = 0; i < xoBoard.length; i++) if (!xoBoard[i]) empties.push(i);
+      const cfg = LEVELS[xoLv - 1] || LEVELS[0];
+      const empties = xoSize >= 5 ? getCandidateMoves(xoBoard, xoSize, 2) : [];
+      if (empties.length === 0) {
+        for (let i = 0; i < xoBoard.length; i++) if (!xoBoard[i]) empties.push(i);
+      }
       if (empties.length === 0) return -1;
 
-      const smartProb = Math.min(0.95, 0.25 + xoLv * 0.065);
-      if (Math.random() < smartProb) {
-        // 1. Try winning move
-        for (const idx of empties) {
-          xoBoard[idx] = 'O';
-          if (checkXoWin(xoBoard, xoSize, xoWinLen, 'O')) { xoBoard[idx] = ''; return idx; }
-          xoBoard[idx] = '';
-        }
-        // 2. Block player's winning move
+      if (cfg.ai === 'random') {
+        return empties[Math.floor(Math.random() * empties.length)];
+      }
+
+      // Thắng ngay nếu có
+      for (const idx of empties) {
+        xoBoard[idx] = 'O';
+        const r = Math.floor(idx / xoSize), c = idx % xoSize;
+        if (checkWin(xoBoard, r, c, xoWinLen, 'O')) { xoBoard[idx] = ''; return idx; }
+        xoBoard[idx] = '';
+      }
+      // Chặn nước thắng ngay của người chơi
+      const shouldBlock = cfg.ai !== 'easy_med' || Math.random() < 0.7;
+      if (shouldBlock) {
         for (const idx of empties) {
           xoBoard[idx] = 'X';
-          if (checkXoWin(xoBoard, xoSize, xoWinLen, 'X')) { xoBoard[idx] = ''; return idx; }
+          const r = Math.floor(idx / xoSize), c = idx % xoSize;
+          if (checkWin(xoBoard, r, c, xoWinLen, 'X')) { xoBoard[idx] = ''; return idx; }
           xoBoard[idx] = '';
         }
-        // 3. Center preference
-        const center = Math.floor(xoBoard.length / 2);
-        if (!xoBoard[center]) return center;
       }
-      return empties[Math.floor(Math.random() * empties.length)];
+
+      if (cfg.ai === 'minimax') {
+        let bestScore = -Infinity, bestMove = empties[0];
+        for (const idx of empties) {
+          xoBoard[idx] = 'O';
+          const sc = minimax3x3(xoBoard, false, 0);
+          xoBoard[idx] = '';
+          if (sc > bestScore) { bestScore = sc; bestMove = idx; }
+        }
+        return bestMove;
+      }
+
+      if (cfg.ai === 'ab2' || cfg.ai === 'ab2_fork' || cfg.ai === 'ab3' || cfg.ai === 'boss7') {
+        const depth = cfg.ai === 'ab3' ? 3 : 2;
+        const radius = xoSize >= 6 ? 1 : 2;
+        const cand = xoSize >= 5 ? getCandidateMoves(xoBoard, xoSize, radius) : empties;
+        const scored = cand.map(idx => {
+          xoBoard[idx] = 'O';
+          const off = evalBoard(xoBoard, xoSize, xoWinLen);
+          xoBoard[idx] = 'X';
+          const def = evalBoard(xoBoard, xoSize, xoWinLen);
+          xoBoard[idx] = '';
+          return { idx, h: off - def };
+        }).sort((a, b) => b.h - a.h).slice(0, cfg.ai === 'ab3' ? 10 : 14);
+
+        if (cfg.ai === 'boss7') {
+          let bestS = -Infinity, bestM = scored[0].idx;
+          for (const item of scored) {
+            xoBoard[item.idx] = 'O';
+            const sc = alphaBeta(xoBoard, xoSize, xoWinLen, 2, -Infinity, Infinity, false, 1);
+            xoBoard[item.idx] = '';
+            if (sc > bestS) { bestS = sc; bestM = item.idx; }
+          }
+          return bestM;
+        }
+
+        let bestScore = -Infinity, bestMove = scored[0].idx;
+        for (const item of scored) {
+          xoBoard[item.idx] = 'O';
+          const sc = alphaBeta(xoBoard, xoSize, xoWinLen, depth - 1, -Infinity, Infinity, false, radius);
+          xoBoard[item.idx] = '';
+          if (sc > bestScore) { bestScore = sc; bestMove = item.idx; }
+        }
+        return bestMove;
+      }
+
+      // Medium / easy_med fallback: ưu tiên ô gần tâm hoặc tạo/chặn chuỗi
+      let bestScore = -Infinity, bestMove = empties[0];
+      for (const idx of empties) {
+        xoBoard[idx] = 'O';
+        const sc = evalBoard(xoBoard, xoSize, xoWinLen) + (Math.random() * 4);
+        xoBoard[idx] = '';
+        if (sc > bestScore) { bestScore = sc; bestMove = idx; }
+      }
+      return bestMove;
+    }
+
+    function renderXoLvGrid(unlocked, cleared) {
+      const bar = document.getElementById('mlc-xo-lvbar');
+      if (!bar) return;
+      bar.innerHTML = '';
+      LEVELS.forEach((cfg) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const isLocked = cfg.lv > unlocked;
+        const isCleared = cleared.includes(cfg.lv);
+        b.className = 'mlc-xo-lvcard' +
+          (cfg.lv === xoLv ? ' active' : '') +
+          (isCleared ? ' cleared' : '') +
+          (isLocked ? ' locked' : '');
+        const tag = isLocked ? '🔒' : (isCleared ? '✅' : (cfg.boss ? '👑' : '🔓'));
+        b.innerHTML = `<div>${tag} M${cfg.lv}</div><div style="font-size:9px;opacity:0.85;">${cfg.size}×${cfg.size}•${cfg.win}</div>`;
+        b.disabled = isLocked;
+        b.onclick = () => { if (!isLocked) startXoStage(cfg.lv); };
+        bar.appendChild(b);
+      });
     }
 
     function renderXoBoard() {
       const grid = document.getElementById('mlc-xo-grid');
       if (!grid) return;
-      grid.style.gridTemplateColumns = `repeat(${xoSize}, 1fr)`;
+      grid.style.setProperty('--board-size', String(xoSize));
       grid.innerHTML = '';
+      const winSet = new Set(xoWinCells.map(([r, c]) => r * xoSize + c));
       xoBoard.forEach((cell, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'mlc-xo-cell';
+        b.className = 'mlc-xo-cell' + (winSet.has(idx) ? ' win' : '');
         b.textContent = cell === 'X' ? '❌' : (cell === 'O' ? '⭕' : '');
         b.onclick = () => onXoClick(idx);
         grid.appendChild(b);
       });
     }
 
+    function updateXoTurnTimerText() {
+      const el = document.getElementById('mlc-xo-turn-timer');
+      if (!el) return;
+      const cfg = LEVELS[xoLv - 1] || LEVELS[0];
+      el.textContent = (!xoOver && cfg.turnTime > 0) ? `⏱️ ${xoTurnLeft}s/lượt` : '';
+    }
+
+    function startXoTurnTimer() {
+      if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
+      const cfg = LEVELS[xoLv - 1] || LEVELS[0];
+      if (!cfg.turnTime || xoOver) {
+        updateXoTurnTimerText();
+        return;
+      }
+      xoTurnLeft = cfg.turnTime;
+      updateXoTurnTimerText();
+      xoTurnTimerId = setInterval(() => {
+        if (xoOver) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; return; }
+        xoTurnLeft -= 1;
+        updateXoTurnTimerText();
+        if (xoTurnLeft <= 0) {
+          clearInterval(xoTurnTimerId);
+          xoTurnTimerId = null;
+          // Hết giờ lượt -> AI đi luôn 1 nước
+          const aiIdx = xoAiMove();
+          if (aiIdx >= 0) {
+            xoBoard[aiIdx] = 'O';
+            const ar = Math.floor(aiIdx / xoSize), ac = aiIdx % xoSize;
+            const aiWin = checkWin(xoBoard, ar, ac, xoWinLen, 'O');
+            if (aiWin) {
+              xoOver = true;
+              xoWinCells = aiWin;
+              renderXoBoard();
+              document.getElementById('mlc-xo-status').innerHTML = '<span style="color:#E11D48;">⏰ Hết giờ &amp; Mèo AI thắng! Thử lại nhé.</span>';
+              return;
+            }
+          }
+          renderXoBoard();
+          startXoTurnTimer();
+        }
+      }, 1000);
+    }
+
     function winXoStage() {
       xoOver = true;
+      if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
+      updateXoTurnTimerText();
+      const cfg = LEVELS[xoLv - 1] || LEVELS[0];
       const p = loadProg();
-      if (xoLv >= p.xo && xoLv < 12) { p.xo = xoLv + 1; saveProg(p); }
-      giveReward(30, 15, `Thắng Cờ X/O Màn ${xoLv}`);
-      document.getElementById('mlc-xo-status').innerHTML = `<span style="color:#059669;">🎉 Thắng Màn ${xoLv}! (+30 Xu, +15 XP)</span>`;
-      renderLvBar('mlc-xo-lvbar', 12, p.xo, xoLv, startXoStage);
+      if (!p.xoCleared.includes(xoLv)) p.xoCleared.push(xoLv);
+      if (xoLv >= p.xo && xoLv < 20) p.xo = xoLv + 1;
+      saveProg(p);
+      giveReward(cfg.coins, cfg.xp, `Thắng Cờ X/O Màn ${xoLv}`);
+      document.getElementById('mlc-xo-status').innerHTML = `<span style="color:#059669;">🎉 Thắng Màn ${xoLv}! (+${cfg.coins} Xu, +${cfg.xp} XP)</span>`;
+      renderXoLvGrid(p.xo, p.xoCleared);
     }
 
     function onXoClick(idx) {
       if (xoOver || xoBoard[idx]) return;
       xoBoard[idx] = 'X';
-      renderXoBoard();
-      if (checkXoWin(xoBoard, xoSize, xoWinLen, 'X')) { winXoStage(); return; }
+      const r = Math.floor(idx / xoSize), c = idx % xoSize;
+      const pWin = checkWin(xoBoard, r, c, xoWinLen, 'X');
+      if (pWin) {
+        xoWinCells = pWin;
+        renderXoBoard();
+        winXoStage();
+        return;
+      }
       if (xoBoard.every(Boolean)) {
         xoOver = true;
+        if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
+        updateXoTurnTimerText();
+        renderXoBoard();
         document.getElementById('mlc-xo-status').textContent = '🤝 Hòa rồi! Bấm Chơi lại nhé.';
         return;
       }
       const aiIdx = xoAiMove();
-      if (aiIdx >= 0) xoBoard[aiIdx] = 'O';
+      if (aiIdx >= 0) {
+        xoBoard[aiIdx] = 'O';
+        const ar = Math.floor(aiIdx / xoSize), ac = aiIdx % xoSize;
+        const aiWin = checkWin(xoBoard, ar, ac, xoWinLen, 'O');
+        if (aiWin) {
+          xoOver = true;
+          xoWinCells = aiWin;
+          if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
+          updateXoTurnTimerText();
+          renderXoBoard();
+          document.getElementById('mlc-xo-status').innerHTML = '<span style="color:#E11D48;">😿 Mèo AI thắng! Thử lại nhé.</span>';
+          return;
+        }
+      }
       renderXoBoard();
-      if (checkXoWin(xoBoard, xoSize, xoWinLen, 'O')) {
+      if (xoBoard.every(Boolean)) {
         xoOver = true;
-        document.getElementById('mlc-xo-status').innerHTML = '<span style="color:#E11D48;">😿 Mèo AI thắng! Thử lại nhé.</span>';
-      } else if (xoBoard.every(Boolean)) {
-        xoOver = true;
+        if (xoTurnTimerId) { clearInterval(xoTurnTimerId); xoTurnTimerId = null; }
+        updateXoTurnTimerText();
         document.getElementById('mlc-xo-status').textContent = '🤝 Hòa rồi! Bấm Chơi lại nhé.';
+      } else {
+        startXoTurnTimer();
       }
     }
 
     function startXoStage(lv) {
       showSection('xo');
       const p = loadProg();
-      xoLv = Math.max(1, Math.min(12, lv || p.xo));
-      xoSize = xoLv <= 6 ? 3 : 4;
-      xoWinLen = xoLv <= 8 ? 3 : 4;
+      xoLv = Math.max(1, Math.min(20, lv || p.xo));
+      const cfg = LEVELS[xoLv - 1] || LEVELS[0];
+      xoSize = cfg.size;
+      xoWinLen = cfg.win;
       xoBoard = new Array(xoSize * xoSize).fill('');
+      xoWinCells = [];
       xoOver = false;
-      renderLvBar('mlc-xo-lvbar', 12, p.xo, xoLv, startXoStage);
-      document.getElementById('mlc-xo-status').textContent = `Màn ${xoLv} (${xoSize}×${xoSize}, nối ${xoWinLen}) • Lượt của bạn (❌)`;
+      renderXoLvGrid(p.xo, p.xoCleared);
+      document.getElementById('mlc-xo-status').textContent = `Màn ${xoLv}/20 (${xoSize}×${xoSize}, ${xoWinLen} ô${cfg.boss ? ' • Boss 👑' : ''}) • Lượt bạn (❌)`;
       renderXoBoard();
+      startXoTurnTimer();
     }
 
     // ==================== GAME 2: PIKACHU NỐI HÌNH (15 MÀN) ====================
@@ -620,10 +958,10 @@
         const cards = [
           {
             id: 'xo',
-            badge: 'Mới • 12 Màn',
+            badge: 'Mới • 20 Màn',
             icon: '❌⭕',
             title: 'Cờ X / O',
-            best: `Màn ${p.xo}/12`,
+            best: `Màn ${p.xo}/20`,
             bg: '#FCE7F3',
             border: '#FBCFE8',
             fn: () => { modal.classList.add('open'); startXoStage(); }
