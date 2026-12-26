@@ -492,13 +492,31 @@
           rCtx.restore();
         }
         if (st && Array.isArray(st.cats)) {
-          st.cats.forEach(cat => {
+          st.cats.forEach((cat, idx) => {
             if (!cat) return;
             const cx = Number(cat.x) || V_W * 0.52;
             const cy = (Number(cat.y) || V_H * 0.70) + (Number(cat.jumpOffsetY) || 0);
             const cScale = Number(cat.scale) || 0.95;
             const dir = cat.lookDirection || 1;
-            drawSantaHat(rCtx, cx - 2 * dir * cScale, cy - 34 * cScale, 0.78 * cScale, dir);
+            const isMiuSprite = (typeof window.drawMiuMiuSprite === 'function') && (cat.id === 'cat_default' || cat.uid === 'cat_default' || idx === 0 || (typeof cat.name === 'string' && cat.name.toLowerCase().includes('miu')));
+            if (isMiuSprite) {
+              const anchor = cat._hatAnchor;
+              if (anchor) {
+                drawSantaHat(rCtx, cx + anchor.x * cScale, cy + anchor.y * cScale, anchor.scale * cScale, dir);
+              } else {
+                const sleeping = !!(cat.isSleeping || cat.state === 'SLEEP' || cat.animState === 'curl');
+                const isFourLegged = !!cat._isFourLegged;
+                const hatX = sleeping
+                  ? (cx - 10 * dir * cScale)
+                  : (isFourLegged ? (cx + 21 * dir * cScale) : (cx - 1 * dir * cScale));
+                const hatY = sleeping
+                  ? (cy - 42 * cScale)
+                  : (isFourLegged ? (cy - 30 * cScale) : (cy - 66 * cScale));
+                drawSantaHat(rCtx, hatX, hatY, (sleeping ? 0.66 : (isFourLegged ? 0.66 : 0.78)) * cScale, dir);
+              }
+            } else {
+              drawSantaHat(rCtx, cx - 2 * dir * cScale, cy - 34 * cScale, 0.78 * cScale, dir);
+            }
           });
         }
       }

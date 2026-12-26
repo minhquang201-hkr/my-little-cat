@@ -9649,8 +9649,12 @@
       ctx.translate(cx, cy);
       ctx.scale(scale * buildScaleX * lookDir, scale * buildScaleY);
 
+      const drewSprite = (typeof window.drawMiuMiuSprite === 'function') && window.drawMiuMiuSprite(ctx, cat, time);
+
       // ================= 0. TRANSITION STATES: STRETCH_START, CIRCLE_PREP, WIGGLE_BUTT, REACH_FEATHER & IN_BOX =================
-      if (cat.animState === 'reach_feather') {
+      if (drewSprite) {
+        ctx.restore();
+      } else if (cat.animState === 'reach_feather') {
         const reachWave = Math.sin((time || 0) * 14) * 3;
         ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
         ctx.beginPath(); ctx.ellipse(0, 28, 22, 6.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -9833,34 +9837,47 @@
         ctx.restore();
       }
 
-      // Thẻ tên nhỏ nhắn phía trên tai mèo (luôn giữ đúng chiều chữ)
+      // Thẻ tên nhỏ nhắn phía trên tai mèo & mũ Noel (luôn giữ đúng chiều chữ)
       ctx.save();
-      const badgeY = cy - (cat.animState === 'curl' ? 32 : 64) * scale;
+      const usingSpriteBadge = (typeof window.drawMiuMiuSprite === 'function');
+      const isFourLegged = !!cat._isFourLegged;
+      const badgeOffset = cat.animState === 'curl'
+        ? (usingSpriteBadge ? 54 : 32)
+        : (usingSpriteBadge ? (isFourLegged ? 84 : 96) : 64);
+      const badgeY = cy - badgeOffset * scale;
       const catUid = cat.uid || cat.id || 'cat_default';
       const isSel = (catUid === (state ? state.selectedCatId : 'cat_default'));
       const nameTxt = `${cat.name || 'Miu'}`;
+      const leftLabel = `🐾 ${nameTxt}`;
+      const rightLabel = `🎂 ${cat.ageDays || 1}d`;
+
       ctx.font = 'bold 11px Nunito, sans-serif';
-      const nameW = ctx.measureText(nameTxt).width;
-      const badgeW = nameW + 38;
-      const badgeH = 19;
+      const leftW = ctx.measureText(leftLabel).width;
+      ctx.font = 'bold 9px Nunito, sans-serif';
+      const rightW = ctx.measureText(rightLabel).width;
+      const badgeGap = 8;
+      const badgePadX = 8;
+      const badgeW = Math.ceil(leftW + badgeGap + rightW + badgePadX * 2);
+      const badgeH = 21;
 
       ctx.fillStyle = isSel ? '#FFF1F2' : '#FFFFFF';
       ctx.beginPath();
-      ctx.roundRect(cx - badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 10);
+      ctx.roundRect(cx - badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, 10.5);
       ctx.fill();
       ctx.strokeStyle = isSel ? '#F43F5E' : '#E2E8F0';
       ctx.lineWidth = isSel ? 1.6 : 1;
       ctx.stroke();
 
+      ctx.font = 'bold 11px Nunito, sans-serif';
       ctx.fillStyle = isSel ? '#E11D48' : '#334155';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`🐾 ${nameTxt}`, cx - badgeW / 2 + 6, badgeY);
+      ctx.fillText(leftLabel, cx - badgeW / 2 + badgePadX, badgeY);
 
       ctx.fillStyle = '#FB7185';
       ctx.font = 'bold 9px Nunito, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(`🎂 ${cat.ageDays || 1}d`, cx + badgeW / 2 - 6, badgeY);
+      ctx.fillText(rightLabel, cx + badgeW / 2 - badgePadX, badgeY);
       ctx.restore();
 
       // Vết bùn đất lem nhem trên người mèo khi Sạch sẽ < 50%
@@ -9884,8 +9901,8 @@
         ctx.save();
         const shakeX = alertIcon === '🧻' ? Math.sin(Date.now() * 0.025) * 3 : 0;
         const bobY = Math.sin(Date.now() * 0.005) * 3;
-        const bx = cx + 32 * scale + shakeX;
-        const by = badgeY - 16 + bobY;
+        const bx = cx + 36 * scale + shakeX;
+        const by = badgeY - 26 + bobY;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
         ctx.strokeStyle = alertIcon === '🧻' ? '#EF4444' : '#F472B6';
         ctx.lineWidth = 1.8;
@@ -10900,6 +10917,11 @@
         }
       }
 
+      // Khi mèo đang đi lên giường hoặc đang ngủ trên giường, không tự ý chạy lang thang / săn chuột
+      if (cat.goingToBed || (cat.isSleeping && cat.state === 'SLEEP')) {
+        return;
+      }
+
       // Check mouse hunt
       if (state.mice.length > 0 && cat.state !== 'STALK_MOUSE' && cat.state !== 'EAT' && cat.state !== 'BATH' && cat.state !== 'ZOOMIES') {
         const targetMouse = state.mice[0];
@@ -10937,8 +10959,9 @@
           const sdy = cat.targetY - cat.y;
           const sdist = Math.hypot(sdx, sdy);
           if (sdist > 8) {
-            cat.x += (cat.targetX - cat.x) * Math.min(1, dt * 2.8);
-            cat.y += (cat.targetY - cat.y) * Math.min(1, dt * 2.8);
+            const step = Math.min(sdist, 80 * dt);
+            cat.x += (sdx / sdist) * step;
+            cat.y += (sdy / sdist) * step;
             cat.direction = sdx >= 0 ? 1 : -1;
           } else {
             cat.state = 'SOFA_SUNBATHE';
@@ -10965,8 +10988,9 @@
           const tdy = cat.targetY - cat.y;
           const tdist = Math.hypot(tdx, tdy);
           if (tdist > 8) {
-            cat.x += (cat.targetX - cat.x) * Math.min(1, dt * 2.5);
-            cat.y += (cat.targetY - cat.y) * Math.min(1, dt * 2.5);
+            const step = Math.min(tdist, 80 * dt);
+            cat.x += (tdx / tdist) * step;
+            cat.y += (tdy / tdist) * step;
             cat.direction = tdx >= 0 ? 1 : -1;
           } else {
             cat.purring = true;
@@ -11008,9 +11032,10 @@
           const dy = cat.targetY - cat.y;
           const dist = Math.hypot(dx, dy);
           if (dist > 6) {
-            const baseSpd = stage.id >= 3 ? 3.2 : (stage.id === 2 ? 3.8 : 2.3);
-            cat.x += dx * Math.min(1, dt * baseSpd * 0.7) + (dx / dist) * (baseSpd * 14 * dt);
-            cat.y += dy * Math.min(1, dt * baseSpd * 0.7) + (dy / dist) * (baseSpd * 14 * dt);
+            const walkSpd = 80; // Tốc độ cố định 80 px/s, không lerp theo khoảng cách
+            const step = Math.min(dist, walkSpd * dt);
+            cat.x += (dx / dist) * step;
+            cat.y += (dy / dist) * step;
             cat.direction = dx >= 0 ? 1 : -1;
           } else {
             cat.state = 'IDLE';
@@ -12418,19 +12443,39 @@
           spawnToast('💻 Người Chủ ngồi vào bàn học bài chăm chỉ!');
           return;
         }
-        // Click Giường ngủ -> Người Chủ & Mèo cùng đi ngủ
+        // Click Giường ngủ -> Người Chủ & Mèo đi bộ tới cạnh giường, nhảy lên nệm rồi ngủ
         if (clickX >= 895 && clickX <= 1170 && clickY >= 310 && clickY <= 495) {
           if (state.owner) state.owner.actionState = 'SLEEPING';
           const selCat = state.getSelectedCat();
           if (selCat) {
-            selCat.isSleeping = true;
-            selCat.animState = 'curl';
+            selCat.bedEdge = { x: 875, y: 468 };
+            selCat.bedAnchor = { x: 1015, y: 424 };
+            selCat.bedPhase = 'walk_to_edge';
+            selCat.targetX = 875;
+            selCat.targetY = 468;
+            selCat.goingToBed = true;
+            selCat.isSleeping = false;
+            selCat.state = 'WALK';
+            selCat.animState = 'walk';
             markDailyCare(selCat, 'sleep');
             syncActionToPython('sleep', selCat);
           }
           sound.playPop();
-          spawnToast('🛏️ Cả Người Chủ và Bé Mèo đã lên giường ngủ ngon lành!');
+          spawnToast('🛏️ Bé Mèo đang đi tới giường để nhảy lên ngủ!');
           if (typeof unlockSecretHabit === 'function') unlockSecretHabit('sleep_owner');
+          return;
+        }
+        // Bấm xuống sàn phòng ngủ khi mèo đang ngủ -> thức dậy và đi xuống sàn
+        const wakeCat = state.getSelectedCat();
+        if (wakeCat && (wakeCat.isSleeping || wakeCat.state === 'SLEEP' || wakeCat.goingToBed) && clickY >= 400 && clickY <= 650) {
+          wakeCat.isSleeping = false;
+          wakeCat.goingToBed = false;
+          wakeCat.bedPhase = null;
+          wakeCat.jumpOffsetY = 0;
+          wakeCat.state = 'WALK';
+          wakeCat.animState = 'walk';
+          wakeCat.targetX = Math.max(120, Math.min(1160, clickX));
+          wakeCat.targetY = Math.max(430, Math.min(620, clickY));
           return;
         }
       }
@@ -12602,13 +12647,9 @@
             updateCatSwitcherUI();
             sound.playCoin();
             return;
-          } else {
-            // Clicked in empty space -> close radial menu
-            state.radialMenu.active = false;
           }
         }
       }
-
       // Check cat click
       let clickedCat = null;
       for (const cat of state.cats) {
@@ -17412,6 +17453,7 @@
   <script src="spot_diff_upgrade.js" defer></script>
   <script src="mobile_responsive.js" defer></script>
   <script src="xmas_gift_wishes.js" defer></script>
+  <script src="cat_sprite.js" defer></script>
 </body>
 
 </html>

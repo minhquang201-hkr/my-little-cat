@@ -814,6 +814,20 @@ def serve_quang_statue_js():
     return FileResponse(os.path.join(BASE_DIR, "quang_statue.js"), media_type="application/javascript")
 
 
+@app.get("/cat_sprite.js")
+def serve_cat_sprite_js():
+    return FileResponse(os.path.join(BASE_DIR, "cat_sprite.js"), media_type="application/javascript")
+
+
+@app.get("/assets/sprites/{filename}")
+def serve_cat_sprite_png(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(BASE_DIR, "assets", "sprites", safe_name)
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Sprite not found")
+    return FileResponse(file_path, media_type="image/png")
+
+
 @app.get("/statue_quang.png")
 def serve_statue_quang_png():
     return FileResponse(os.path.join(BASE_DIR, "statue_quang.png"), media_type="image/png")
