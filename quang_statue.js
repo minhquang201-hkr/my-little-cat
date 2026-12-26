@@ -401,7 +401,7 @@
         if (window.state && typeof window.state.currentRoom === 'string') return window.state.currentRoom;
         const activeBtn = document.querySelector('.room-btn.active, [data-room].active');
         if (activeBtn && activeBtn.dataset && activeBtn.dataset.room) return activeBtn.dataset.room;
-      } catch (e) {}
+      } catch (e) { }
       return 'living';
     }
 
@@ -428,7 +428,7 @@
         spot.style.left = `${Math.round(x)}px`;
         spot.style.top = `${Math.round(y)}px`;
         spot.style.display = 'flex';
-      } catch (e) {}
+      } catch (e) { }
     }
 
     syncStatueSpot();

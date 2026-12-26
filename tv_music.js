@@ -23,9 +23,43 @@
     let isPlaying = false;
     let playingMode = 'none'; // 'mp3' | 'webaudio' | 'none'
 
-    const audio = new Audio();
+    const audio = window.tvBgAudio || (window.tvBgAudio = new Audio());
     audio.loop = true;
+    audio.preload = 'auto';
     audio.volume = volume;
+
+    function updateMediaSession(ch, playing) {
+      try {
+        if (!('mediaSession' in navigator)) return;
+        if (typeof MediaMetadata === 'function' && ch) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${ch.icon ? ch.icon + ' ' : ''}${ch.title}`,
+            artist: 'My Little Cat',
+            album: 'Nhạc TV Mèo Cưng'
+          });
+        }
+        navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+      } catch (e) {}
+    }
+
+    function registerMediaSessionHandlers() {
+      try {
+        if (!('mediaSession' in navigator) || window.__mlcTvMediaSessionBound) return;
+        window.__mlcTvMediaSessionBound = true;
+        navigator.mediaSession.setActionHandler('play', () => { playCurrent(); });
+        navigator.mediaSession.setActionHandler('pause', () => { pauseCurrent(); });
+        navigator.mediaSession.setActionHandler('nexttrack', () => {
+          curIdx = (curIdx + 1) % CHANNELS.length;
+          localStorage.setItem(CH_KEY, String(curIdx));
+          playCurrent();
+        });
+        navigator.mediaSession.setActionHandler('previoustrack', () => {
+          curIdx = (curIdx - 1 + CHANNELS.length) % CHANNELS.length;
+          localStorage.setItem(CH_KEY, String(curIdx));
+          playCurrent();
+        });
+      } catch (e) {}
+    }
 
     // Web Audio API Synthesizer Fallback (for any channel without .mp3)
     let webCtx = null;
@@ -55,7 +89,7 @@
           webGain = webCtx.createGain();
           webGain.connect(webCtx.destination);
         }
-        if (webCtx.state === 'suspended') webCtx.resume();
+        if (webCtx.state === 'suspended') webCtx.resume().catch(() => {});
         webGain.gain.setValueAtTime(volume * 0.25, webCtx.currentTime);
 
         // Special ocean wave synthesizer for channel 10
@@ -416,19 +450,27 @@
           p.then(() => {
             isPlaying = true;
             playingMode = 'mp3';
-            setStatus('🎶 Đang phát file .mp3', '#34D399');
+            registerMediaSessionHandlers();
+            updateMediaSession(ch, true);
+            setStatus('🎶 Đang phát nền (.mp3)', '#34D399');
             syncUI();
           }).catch(() => {
             startWebAudio(ch);
+            registerMediaSessionHandlers();
+            updateMediaSession(ch, true);
           });
         } else {
           isPlaying = true;
           playingMode = 'mp3';
-          setStatus('🎶 Đang phát file .mp3', '#34D399');
+          registerMediaSessionHandlers();
+          updateMediaSession(ch, true);
+          setStatus('🎶 Đang phát nền (.mp3)', '#34D399');
           syncUI();
         }
       } catch (e) {
         startWebAudio(CHANNELS[curIdx]);
+        registerMediaSessionHandlers();
+        updateMediaSession(CHANNELS[curIdx], true);
       }
     }
 
@@ -438,6 +480,7 @@
         stopWebAudio();
         isPlaying = false;
         playingMode = 'none';
+        updateMediaSession(CHANNELS[curIdx], false);
         setStatus('⏸ Đang tạm dừng', '#FDE047');
         syncUI();
       } catch (e) {}
@@ -446,13 +489,13 @@
     audio.onerror = () => {
       if (playingMode === 'mp3') {
         startWebAudio(CHANNELS[curIdx]);
+        updateMediaSession(CHANNELS[curIdx], true);
       }
     };
 
     function toggleTvModal() {
       syncUI();
       if (modal.classList.contains('open')) {
-        pauseCurrent();
         modal.classList.remove('open');
       } else {
         modal.classList.add('open');
@@ -473,12 +516,10 @@
       toggleTvModal();
     });
     document.getElementById('mlc-tv-close').onclick = () => {
-      pauseCurrent();
       modal.classList.remove('open');
     };
     modal.onclick = (e) => {
       if (e.target === modal) {
-        pauseCurrent();
         modal.classList.remove('open');
       }
     };
